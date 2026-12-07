@@ -1063,6 +1063,16 @@
             </div>
           </div>
 
+          <div class="panel" style="margin-bottom: 24px;">
+            <div class="panel-header">
+              <div class="panel-title">Deployed / Issued per Campaign</div>
+              <span class="status-badge badge-issued" id="dashboard-campaign-total">0 Deployed</span>
+            </div>
+            <div id="dashboard-campaign-list">
+              <!-- Dynamically rendered campaign counts -->
+            </div>
+          </div>
+
           <div class="panel">
             <div class="panel-header">
               <div class="panel-title">Recent Inventory Activity</div>
@@ -1164,13 +1174,27 @@
               <h2 class="page-title">Reports</h2>
               <div class="page-subtitle">Inventory summary & status analysis</div>
             </div>
+            <button type="button" class="btn btn-primary" onclick="exportInventoryCsv()">
+              <span class="icon">download</span>
+              <span>Export CSV</span>
+            </button>
           </div>
 
-          <div class="panel" style="max-width: 600px;">
-            <div class="panel-header">
-              <div class="panel-title">Current Stock Summary</div>
+          <div class="panels-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+            <div class="panel">
+              <div class="panel-header">
+                <div class="panel-title">Current Stock Summary</div>
+              </div>
+              <div id="reports-summary-list"></div>
             </div>
-            <div id="reports-summary-list"></div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <div class="panel-title">Deployed / Issued per Campaign</div>
+                <span class="status-badge badge-issued" id="reports-campaign-total">0 Deployed</span>
+              </div>
+              <div id="reports-campaign-list"></div>
+            </div>
           </div>
         </section>
 
@@ -1671,6 +1695,11 @@
         `;
       }).join('');
 
+      renderCampaignBreakdown(
+        document.getElementById('dashboard-campaign-list'),
+        document.getElementById('dashboard-campaign-total')
+      );
+
       // Recent Activity
       const activityEl = document.getElementById('recent-activity-list');
       if (items.length === 0) {
@@ -1753,6 +1782,79 @@
       `).join('');
     }
 
+    function getCampaignIssuedStats() {
+      const issued = items.filter(h => h.status === 'Issued');
+      const groups = new Map();
+      issued.forEach(h => {
+        const label = String(h.department || '').trim() || 'Unassigned';
+        const key = label.toLowerCase();
+        const cur = groups.get(key);
+        if (cur) cur.count++;
+        else groups.set(key, { campaign: label, count: 1 });
+      });
+      const list = Array.from(groups.values())
+        .sort((a, b) => b.count - a.count || a.campaign.localeCompare(b.campaign));
+      return { totalIssued: issued.length, list };
+    }
+
+    function renderCampaignBreakdown(listEl, totalEl) {
+      if (!listEl) return;
+      const { totalIssued, list } = getCampaignIssuedStats();
+      if (totalEl) totalEl.textContent = `${totalIssued} Deployed`;
+      if (!list.length) {
+        listEl.innerHTML = '<div style="color: var(--text-muted); padding: 12px 0;">No deployed / issued headsets yet.</div>';
+        return;
+      }
+      listEl.innerHTML = list.map(entry => {
+        const pct = totalIssued ? Math.round((entry.count / totalIssued) * 100) : 0;
+        return `
+          <div class="progress-row">
+            <div class="progress-labels">
+              <span>${escapeHtml(entry.campaign)}</span>
+              <span>${entry.count} (${pct}%)</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-bar" style="width: ${pct}%; background: var(--blue);"></div>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function csvCell(value) {
+      let s = String(value ?? '');
+      if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+      return `"${s.replace(/"/g, '""')}"`;
+    }
+
+    function exportInventoryCsv() {
+      const headers = ['Brand', 'Model', 'Asset Tag', 'Serial', 'Agent Name', 'Campaign', 'Status', 'Date', 'Remarks'];
+      const rows = items.map(h => {
+        const d = formatDateOnly(h.createdAt);
+        return [
+          h.brand || '',
+          h.model || '',
+          h.tag || '',
+          h.serial || '',
+          h.assignedTo || '',
+          h.department || '',
+          h.status || '',
+          d === '—' ? '' : d,
+          h.notes || ''
+        ].map(csvCell).join(',');
+      });
+      const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `headset-inventory-${localDateValue()}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
     // Render Reports
     function renderReports() {
       const listEl = document.getElementById('reports-summary-list');
@@ -1766,6 +1868,10 @@
           </div>
         `;
       }).join('');
+      renderCampaignBreakdown(
+        document.getElementById('reports-campaign-list'),
+        document.getElementById('reports-campaign-total')
+      );
     }
 
     // Render Users
