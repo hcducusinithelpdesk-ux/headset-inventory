@@ -1,9 +1,9 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Headset Inventory Management Portal</title>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Headset Inventory</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
@@ -520,8 +520,8 @@
     .bar-chart-container {
       display: flex;
       align-items: flex-end;
-      height: 160px;
-      gap: 16px;
+      height: 180px;
+      gap: 8px;
       padding-top: 20px;
     }
 
@@ -535,11 +535,101 @@
       justify-content: flex-end;
     }
 
+    .excel-drop {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: 2px dashed var(--border);
+      border-radius: 12px;
+      padding: 14px 16px;
+      margin-bottom: 16px;
+      background: var(--card-bg);
+      color: var(--text-muted);
+      font-size: 13px;
+      font-weight: 600;
+      text-align: center;
+      transition: border-color 0.15s, background 0.15s, color 0.15s;
+    }
+
+    .excel-drop.over {
+      border-color: var(--blue);
+      background: var(--blue-light);
+      color: var(--blue);
+    }
+
+    .import-status {
+      margin-bottom: 16px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      font-size: 13px;
+      font-weight: 600;
+      background: var(--green-light);
+      color: #0b7a58;
+    }
+
+    .import-status.error {
+      background: var(--red-light);
+      color: var(--red);
+    }
+
+    .bar-slot {
+      flex: 1;
+      width: 100%;
+      min-height: 0;
+      display: flex;
+      align-items: flex-end;
+      gap: 2px;
+    }
+
+    .bar-wrap {
+      flex: 1;
+      min-width: 0;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      align-items: center;
+    }
+
+    .bar-count {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-muted);
+      line-height: 1.2;
+      padding-bottom: 2px;
+    }
+
     .bar-fill {
       width: 100%;
       background: var(--blue);
-      border-radius: 6px 6px 0 0;
+      border-radius: 4px 4px 0 0;
       transition: height 0.4s ease;
+    }
+
+    .year-switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--navy);
+    }
+
+    .year-switch button {
+      border: 1px solid var(--border);
+      background: var(--card-bg);
+      color: var(--navy);
+      width: 28px;
+      height: 28px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+      font-weight: 700;
+    }
+
+    @media (max-width: 600px) {
+      .bar-slot .bar-wrap:not(:first-child) .bar-count { display: none; }
     }
 
     .bar-label {
@@ -790,19 +880,20 @@
 </head>
 <body>
 
+
   <!-- LOGIN SCREEN -->
   <div id="login-screen">
     <div class="login-card">
-      <img class="login-company-logo" src="company-logo.svg" alt="H.C. Ducusin Incorporated">
+      <img class="login-company-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDIxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5ILkMuIER1Y3VzaW4gSW5jb3Jwb3JhdGVkPC90aXRsZT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDgpIHNjYWxlKDEuNDUgMSkiPgogICAgPGVsbGlwc2UgY3g9IjEwNSIgY3k9Ijk0IiByeD0iOTMiIHJ5PSI4OCIgZmlsbD0iIzEwMjQ0YSIvPgogICAgPGVsbGlwc2UgY3g9Ijk2IiBjeT0iMTAzIiByeD0iODYiIHJ5PSI4MiIgZmlsbD0iIzJmNjNhZCIvPgogICAgPGVsbGlwc2UgY3g9Ijk2IiBjeT0iMTAzIiByeD0iNjEiIHJ5PSI1NyIgZmlsbD0iIzEwMjQ0YSIvPgogICAgPGVsbGlwc2UgY3g9IjEwMiIgY3k9Ijk4IiByeD0iNTIiIHJ5PSI0OCIgZmlsbD0iI2ZmZmZmZiIvPgogICAgPHBhdGggZD0iTTg0IDIzaDI4djE2MEg4NHoiIGZpbGw9IiMyZjYzYWQiLz4KICA8L2c+CiAgPHRleHQgeD0iMzE4IiB5PSIxMTMiIGZpbGw9IiMyZjYzYWQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iMTAwIiBsZXR0ZXItc3BhY2luZz0iMiI+SC5DLkR1Y3VzaW48L3RleHQ+CiAgPHRleHQgeD0iMzIyIiB5PSIxNzgiIGZpbGw9IiMyZjYzYWQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iNDAiIGxldHRlci1zcGFjaW5nPSIxMSI+SU5DT1JQT1JBVEVEPC90ZXh0Pgo8L3N2Zz4K" alt="H.C. Ducusin Incorporated">
       <h1>HEADSET INVENTORY</h1>
-      <p class="subtitle">Sign in to manage and view assets</p>
+      <p class="subtitle" id="login-subtitle">Sign in to manage and view assets</p>
 
       <form id="login-form" onsubmit="handleLogin(event)">
         <div class="form-group">
           <label>Username</label>
           <div class="input-wrapper">
             <span class="icon prefix-icon">person</span>
-            <input type="text" id="login-username" value="administrator" required autofocus>
+            <input type="text" id="login-username" autocomplete="username" required autofocus>
           </div>
         </div>
 
@@ -810,7 +901,7 @@
           <label>Password</label>
           <div class="input-wrapper">
             <span class="icon prefix-icon">lock</span>
-            <input type="password" id="login-password" value="P@ssw0rd" required>
+            <input type="password" id="login-password" autocomplete="current-password" required>
             <button type="button" class="toggle-pass" onclick="togglePassVisibility()">
               <span class="icon" id="pass-eye-icon">visibility</span>
             </button>
@@ -819,11 +910,11 @@
 
         <div class="error-msg" id="login-error">Invalid username or password.</div>
 
-        <button type="submit" class="btn btn-primary btn-block">LOGIN</button>
+        <button type="submit" class="btn btn-primary btn-block" id="login-submit">LOGIN</button>
       </form>
 
       <div class="login-footer-hint">
-        Administrator access and view-only user access
+        Data is saved to the company database. Administrator and view-only accounts.
       </div>
     </div>
   </div>
@@ -833,7 +924,7 @@
     <!-- SIDEBAR -->
     <aside class="sidebar">
       <div class="brand-section">
-        <img class="sidebar-company-logo" src="company-logo.svg" alt="H.C. Ducusin Incorporated">
+        <img class="sidebar-company-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDIxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5ILkMuIER1Y3VzaW4gSW5jb3Jwb3JhdGVkPC90aXRsZT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDgpIHNjYWxlKDEuNDUgMSkiPgogICAgPGVsbGlwc2UgY3g9IjEwNSIgY3k9Ijk0IiByeD0iOTMiIHJ5PSI4OCIgZmlsbD0iIzEwMjQ0YSIvPgogICAgPGVsbGlwc2UgY3g9Ijk2IiBjeT0iMTAzIiByeD0iODYiIHJ5PSI4MiIgZmlsbD0iIzJmNjNhZCIvPgogICAgPGVsbGlwc2UgY3g9Ijk2IiBjeT0iMTAzIiByeD0iNjEiIHJ5PSI1NyIgZmlsbD0iIzEwMjQ0YSIvPgogICAgPGVsbGlwc2UgY3g9IjEwMiIgY3k9Ijk4IiByeD0iNTIiIHJ5PSI0OCIgZmlsbD0iI2ZmZmZmZiIvPgogICAgPHBhdGggZD0iTTg0IDIzaDI4djE2MEg4NHoiIGZpbGw9IiMyZjYzYWQiLz4KICA8L2c+CiAgPHRleHQgeD0iMzE4IiB5PSIxMTMiIGZpbGw9IiMyZjYzYWQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iMTAwIiBsZXR0ZXItc3BhY2luZz0iMiI+SC5DLkR1Y3VzaW48L3RleHQ+CiAgPHRleHQgeD0iMzIyIiB5PSIxNzgiIGZpbGw9IiMyZjYzYWQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iNDAiIGxldHRlci1zcGFjaW5nPSIxMSI+SU5DT1JQT1JBVEVEPC90ZXh0Pgo8L3N2Zz4K" alt="H.C. Ducusin Incorporated">
         <div class="brand-title">HEADSET INVENTORY</div>
         <div class="brand-subtitle">Manage • Track • Monitor</div>
       </div>
@@ -875,12 +966,12 @@
     <main class="main-area">
       <!-- TOPBAR -->
       <header class="topbar">
-        <div class="topbar-title"><img class="topbar-company-logo" src="company-logo.svg" alt=""><span>Headset Inventory</span></div>
+        <div class="topbar-title"><img class="topbar-company-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDIxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5ILkMuIER1Y3VzaW4gSW5jb3Jwb3JhdGVkPC90aXRsZT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDgpIHNjYWxlKDEuNDUgMSkiPgogICAgPGVsbGlwc2UgY3g9IjEwNSIgY3k9Ijk0IiByeD0iOTMiIHJ5PSI4OCIgZmlsbD0iIzEwMjQ0YSIvPgogICAgPGVsbGlwc2UgY3g9Ijk2IiBjeT0iMTAzIiByeD0iODYiIHJ5PSI4MiIgZmlsbD0iIzJmNjNhZCIvPgogICAgPGVsbGlwc2UgY3g9Ijk2IiBjeT0iMTAzIiByeD0iNjEiIHJ5PSI1NyIgZmlsbD0iIzEwMjQ0YSIvPgogICAgPGVsbGlwc2UgY3g9IjEwMiIgY3k9Ijk4IiByeD0iNTIiIHJ5PSI0OCIgZmlsbD0iI2ZmZmZmZiIvPgogICAgPHBhdGggZD0iTTg0IDIzaDI4djE2MEg4NHoiIGZpbGw9IiMyZjYzYWQiLz4KICA8L2c+CiAgPHRleHQgeD0iMzE4IiB5PSIxMTMiIGZpbGw9IiMyZjYzYWQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iMTAwIiBsZXR0ZXItc3BhY2luZz0iMiI+SC5DLkR1Y3VzaW48L3RleHQ+CiAgPHRleHQgeD0iMzIyIiB5PSIxNzgiIGZpbGw9IiMyZjYzYWQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iNDAiIGxldHRlci1zcGFjaW5nPSIxMSI+SU5DT1JQT1JBVEVEPC90ZXh0Pgo8L3N2Zz4K" alt=""><span>Headset Inventory</span></div>
         <div class="topbar-right">
-          <div class="badge-pill">
-            <span class="icon" style="font-size: 16px; color: var(--orange);">cloud_off</span>
-            <span>Demo Mode</span>
-          </div>
+          <button type="button" class="badge-pill" id="sync-pill" onclick="retryFailed()" style="border:0; cursor:default;">
+            <span class="icon" id="sync-icon" style="font-size: 16px; color: var(--green);">cloud_done</span>
+            <span id="sync-text">Saved</span>
+          </button>
 
           <div class="user-pill">
             <div class="user-avatar">
@@ -906,7 +997,7 @@
               <h2 class="page-title">Dashboard</h2>
               <div class="page-subtitle">Monitor and manage your headset assets</div>
             </div>
-            <img class="dashboard-company-logo" src="company-logo.svg" alt="H.C. Ducusin Incorporated">
+            <img class="dashboard-company-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDIxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5ILkMuIER1Y3VzaW4gSW5jb3Jwb3JhdGVkPC90aXRsZT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDgpIHNjYWxlKDEuNDUgMSkiPgogICAgPGVsbGlwc2UgY3g9IjEwNSIgY3k9Ijk0IiByeD0iOTMiIHJ5PSI4OCIgZmlsbD0iIzEwMjQ0YSIvPgogICAgPGVsbGlwc2UgY3g9Ijk2IiBjeT0iMTAzIiByeD0iODYiIHJ5PSI4MiIgZmlsbD0iIzJmNjNhZCIvPgogICAgPGVsbGlwc2UgY3g9Ijk2IiBjeT0iMTAzIiByeD0iNjEiIHJ5PSI1NyIgZmlsbD0iIzEwMjQ0YSIvPgogICAgPGVsbGlwc2UgY3g9IjEwMiIgY3k9Ijk4IiByeD0iNTIiIHJ5PSI0OCIgZmlsbD0iI2ZmZmZmZiIvPgogICAgPHBhdGggZD0iTTg0IDIzaDI4djE2MEg4NHoiIGZpbGw9IiMyZjYzYWQiLz4KICA8L2c+CiAgPHRleHQgeD0iMzE4IiB5PSIxMTMiIGZpbGw9IiMyZjYzYWQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iMTAwIiBsZXR0ZXItc3BhY2luZz0iMiI+SC5DLkR1Y3VzaW48L3RleHQ+CiAgPHRleHQgeD0iMzIyIiB5PSIxNzgiIGZpbGw9IiMyZjYzYWQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iNDAiIGxldHRlci1zcGFjaW5nPSIxMSI+SU5DT1JQT1JBVEVEPC90ZXh0Pgo8L3N2Zz4K" alt="H.C. Ducusin Incorporated">
           </div>
 
           <div class="stats-grid">
@@ -952,6 +1043,7 @@
             <div class="panel">
               <div class="panel-header">
                 <div class="panel-title">Inventory Overview</div>
+                <div class="year-switch"><button type="button" aria-label="Previous year" onclick="shiftChartYear(-1)">&lsaquo;</button><span id="chart-year">2026</span><button type="button" aria-label="Next year" onclick="shiftChartYear(1)">&rsaquo;</button></div>
               </div>
               <div style="display: flex; gap: 16px; font-size: 12px; font-weight: 600; color: var(--text-muted);">
                 <span style="display:inline-flex; align-items:center; gap:4px;"><span style="width:8px; height:8px; border-radius:50%; background:var(--blue);"></span> Total Assets</span>
@@ -1012,7 +1104,15 @@
               <option value="Defective">Defective</option>
             </select>
             <button class="btn btn-primary" id="btn-add-inventory-row" type="button" onclick="addInventoryRow()">Add Row</button>
+            <button class="btn btn-secondary" id="btn-import-excel" type="button" onclick="document.getElementById('excel-file').click()">Import Excel</button>
+            <input type="file" id="excel-file" accept=".xlsx,.xls,.csv" hidden>
           </div>
+
+          <div class="excel-drop" id="excel-drop">
+            <span class="icon">upload_file</span>
+            <span>Drag an Excel file here to import it. Columns: Brand, Serial, Agent Name, Campaign, Status, Date, Remarks.</span>
+          </div>
+          <div class="import-status" id="import-status" hidden></div>
 
           <div class="data-table-card">
             <table>
@@ -1021,6 +1121,7 @@
                   <th>Brand</th>
                   <th>Serial</th>
                   <th>Agent Name</th>
+                  <th>Campaign</th>
                   <th>Status</th>
                   <th>Date</th>
                   <th>Remarks</th>
@@ -1050,7 +1151,7 @@
                   <th>Employee</th>
                   <th>Asset Tag</th>
                   <th>Device Details</th>
-                  <th>Department</th>
+                  <th>Campaign</th>
                   <th>Status</th>
                 </tr>
               </thead>
@@ -1206,7 +1307,7 @@
         </div>
 
         <div class="form-group">
-          <label>Department</label>
+          <label>Campaign</label>
           <div class="input-wrapper">
             <input type="text" id="hs-department" placeholder="e.g. IT Support, Sales" style="padding-left: 14px;">
           </div>
@@ -1246,7 +1347,7 @@
         </div>
 
         <div class="form-group">
-          <label>Temporary Password</label>
+          <label>Password (at least 6 characters)</label>
           <div class="input-wrapper">
             <input type="password" id="new-user-pass" required style="padding-left: 14px;">
           </div>
@@ -1260,26 +1361,130 @@
     </div>
   </div>
 
+  <div class="modal-backdrop" id="confirm-modal">
+    <div class="modal-box">
+      <div class="modal-header"><h3 id="confirm-title">Please confirm</h3></div>
+      <p id="confirm-text" style="color: var(--text-muted); font-size: 14px; line-height: 1.5;"></p>
+      <div class="modal-actions">
+        <button type="button" class="btn btn-secondary" id="confirm-no">Cancel</button>
+        <button type="button" class="btn btn-primary" id="confirm-yes" style="background: var(--red);">Remove</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="import-modal">
+    <div class="modal-box">
+      <div class="modal-header"><h3>Import from Excel</h3></div>
+      <p id="import-summary" style="color: var(--text-muted); font-size: 14px; line-height: 1.5;"></p>
+      <div class="modal-actions" style="flex-wrap: wrap;">
+        <button type="button" class="btn btn-secondary" id="import-cancel">Cancel</button>
+        <button type="button" class="btn btn-secondary" id="import-add">Add to list</button>
+        <button type="button" class="btn btn-primary" id="import-replace">Replace list</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <!-- SCRIPT -->
   <script>
-    // Initial Seed Data matching main.dart
-    const defaultItems = [
-      { id: '1', tag: 'HS-0001', brand: 'Logitech', model: 'H570e', serial: 'LGT-90211', status: 'Available', assignedTo: '', department: '', notes: 'USB headset', createdAt: new Date().toISOString() },
-      { id: '2', tag: 'HS-0002', brand: 'Jabra', model: 'Evolve 20', serial: 'JBR-11208', status: 'Issued', assignedTo: 'Maria Santos', department: 'IT Support', notes: '', createdAt: new Date().toISOString() },
-      { id: '3', tag: 'HS-0003', brand: 'Plantronics', model: 'Blackwire 3320', serial: 'PLT-33021', status: 'Defective', assignedTo: '', department: '', notes: 'Mic not working', createdAt: new Date().toISOString() },
-      { id: '4', tag: 'HS-0004', brand: 'Logitech', model: 'H390', serial: 'LGT-77401', status: 'Available', assignedTo: '', department: '', notes: '', createdAt: new Date().toISOString() },
-      { id: '5', tag: 'HS-0005', brand: 'Jabra', model: 'Evolve 65', serial: 'JBR-65003', status: 'Issued', assignedTo: 'Juan Dela Cruz', department: 'Sales', notes: 'Wireless', createdAt: new Date().toISOString() }
-    ];
-
-    // State
+    // State (loaded from the server after sign-in)
     let currentUser = null;
     let isAdmin = false;
-    let items = JSON.parse(localStorage.getItem('headset_items')) || defaultItems;
-    let viewerAccounts = JSON.parse(localStorage.getItem('viewer_accounts')) || [];
+    let items = [];
+    let viewerAccounts = [];
+    let chartYear = new Date().getFullYear();
+    function shiftChartYear(step) { chartYear += step; renderDashboard(); }
 
-    function saveState() {
-      localStorage.setItem('headset_items', JSON.stringify(items));
-      localStorage.setItem('viewer_accounts', JSON.stringify(viewerAccounts));
+    // ---- Server API ----
+    async function api(path, options = {}) {
+      const opts = { credentials: 'same-origin', ...options, headers: { ...(options.body ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) } };
+      let res;
+      try { res = await fetch(path, opts); } catch (e) { throw new Error('Cannot reach the server. Check your connection.'); }
+      let data = null;
+      try { data = await res.json(); } catch (e) { /* no body */ }
+      if (res.status === 401 && path !== '/api/login') { sessionExpired(); throw new Error('Your session expired. Sign in again.'); }
+      if (!res.ok) throw new Error((data && data.error) || ('Server error ' + res.status));
+      return data;
+    }
+
+    // ---- Saving ----
+    const saveTimers = {};
+    const failedIds = new Set();
+    let pollTimer = null;
+
+    function setSync(kind, text) {
+      const pill = document.getElementById('sync-pill');
+      const icon = document.getElementById('sync-icon');
+      const label = document.getElementById('sync-text');
+      if (!pill) return;
+      const map = { saved: ['cloud_done', 'var(--green)', 'Saved'], saving: ['cloud_sync', 'var(--orange)', 'Saving...'], error: ['cloud_off', 'var(--red)', text || 'Not saved. Click to retry'] };
+      const m = map[kind];
+      icon.textContent = m[0]; icon.style.color = m[1]; label.textContent = m[2];
+      pill.style.cursor = kind === 'error' ? 'pointer' : 'default';
+      pill.title = kind === 'error' ? (text || '') : '';
+    }
+
+    function queueSave(item) {
+      clearTimeout(saveTimers[item.id]);
+      setSync('saving');
+      saveTimers[item.id] = setTimeout(() => persistItem(item.id), 600);
+    }
+
+    async function persistItem(id) {
+      delete saveTimers[id];
+      const item = items.find(x => x.id === id);
+      if (!item) return;
+      try {
+        await api('/api/headsets', { method: 'PUT', body: JSON.stringify(item) });
+        failedIds.delete(id);
+        if (!Object.keys(saveTimers).length && !failedIds.size) setSync('saved');
+      } catch (e) {
+        failedIds.add(id);
+        setSync('error', e.message);
+      }
+    }
+
+    function retryFailed() {
+      const ids = [...failedIds];
+      if (!ids.length) return;
+      setSync('saving');
+      ids.forEach(persistItem);
+    }
+
+    function hasUnsaved() { return Object.keys(saveTimers).length > 0 || failedIds.size > 0; }
+    window.addEventListener('beforeunload', e => { if (hasUnsaved()) { e.preventDefault(); e.returnValue = ''; } });
+
+    async function loadItems() {
+      const fresh = await api('/api/headsets');
+      if (JSON.stringify(fresh) !== JSON.stringify(items)) { items = fresh; return true; }
+      return false;
+    }
+
+    async function loadUsers() {
+      if (!isAdmin) return;
+      try { viewerAccounts = await api('/api/users'); renderUsers(); } catch (e) { /* shown on next action */ }
+    }
+
+    function startPolling() {
+      stopPolling();
+      pollTimer = setInterval(async () => {
+        if (hasUnsaved() || document.hidden) return;
+        const a = document.activeElement;
+        if (a && a.closest && a.closest('#inventory-table-body')) return;
+        if (document.querySelector('.modal-backdrop[style*="flex"]')) return;
+        try { if (await loadItems()) renderAll(); } catch (e) { /* offline: keep what is on screen */ }
+      }, 15000);
+    }
+    function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
+
+    function askConfirm(message, onYes, yesLabel) {
+      document.getElementById('confirm-text').textContent = message;
+      document.getElementById('confirm-yes').textContent = yesLabel || 'Remove';
+      const modal = document.getElementById('confirm-modal');
+      const close = () => { modal.style.display = 'none'; };
+      document.getElementById('confirm-no').onclick = close;
+      document.getElementById('confirm-yes').onclick = () => { close(); onYes(); };
+      modal.style.display = 'flex';
     }
 
     function escapeHtml(value) {
@@ -1290,13 +1495,14 @@
       const item = items.find(x => x.id === id);
       if (!item || !isAdmin) return;
       item[field] = field === 'createdAt' && value ? new Date(`${value}T12:00:00`).toISOString() : value;
-      saveState();
+      queueSave(item);
     }
 
     function addInventoryRow() {
       if (!isAdmin) return;
-      items.unshift({id: Date.now().toString(), tag: '', brand: '', model: '', serial: '', status: 'Available', assignedTo: '', department: '', notes: '', remarks2: '', remarks3: '', createdAt: new Date().toISOString()});
-      saveState();
+      const row = {id: crypto.randomUUID(), tag: '', brand: '', model: '', serial: '', status: 'Available', assignedTo: '', department: '', notes: '', createdAt: new Date().toISOString()};
+      items.unshift(row);
+      queueSave(row);
       document.getElementById('search-inventory').value = '';
       document.getElementById('filter-inventory').value = 'All';
       renderInventoryTable();
@@ -1324,56 +1530,57 @@
     }
 
     // Login Handler
-    function handleLogin(e) {
+    function enterApp(session) {
+      currentUser = session.username;
+      isAdmin = session.role === 'admin';
+      document.getElementById('login-screen').style.display = 'none';
+      document.getElementById('app-container').style.display = 'flex';
+      document.getElementById('display-user').textContent = currentUser;
+      document.getElementById('nav-users').style.display = isAdmin ? 'flex' : 'none';
+      document.getElementById('btn-add-headset').style.display = isAdmin ? 'inline-flex' : 'none';
+      setSync('saved');
+      renderAll();
+      loadItems().then(() => renderAll()).catch(e => setSync('error', e.message));
+      loadUsers();
+      startPolling();
+    }
+
+    async function handleLogin(e) {
       e.preventDefault();
       const u = document.getElementById('login-username').value.trim();
       const p = document.getElementById('login-password').value;
       const errorEl = document.getElementById('login-error');
-
+      const btn = document.getElementById('login-submit');
       errorEl.style.display = 'none';
-
-      let ok = (u === 'administrator' && p === 'P@ssw0rd');
-      let admin = ok;
-
-      if (!ok) {
-        const found = viewerAccounts.find(x => x.username === u && x.password === p);
-        if (found) {
-          ok = true;
-          admin = false;
-        }
-      }
-
-      if (ok) {
-        currentUser = u;
-        isAdmin = admin;
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('app-container').style.display = 'flex';
-        document.getElementById('display-user').textContent = u;
-
-        // Hide/Show Admin Only UI elements
-        const navUsers = document.getElementById('nav-users');
-        const btnAddHs = document.getElementById('btn-add-headset');
-        if (isAdmin) {
-          navUsers.style.display = 'flex';
-          btnAddHs.style.display = 'inline-flex';
-        } else {
-          navUsers.style.display = 'none';
-          btnAddHs.style.display = 'none';
-        }
-
-        renderAll();
-      } else {
+      btn.disabled = true;
+      try {
+        const session = await api('/api/login', { method: 'POST', body: JSON.stringify({ username: u, password: p }) });
+        document.getElementById('login-password').value = '';
+        enterApp(session);
+      } catch (err) {
+        errorEl.textContent = err.message;
         errorEl.style.display = 'block';
+      } finally {
+        btn.disabled = false;
       }
     }
 
-    // Logout Handler
-    function handleLogout() {
+    function showLogin() {
+      stopPolling();
       currentUser = null;
       isAdmin = false;
+      items = [];
+      viewerAccounts = [];
       document.getElementById('app-container').style.display = 'none';
       document.getElementById('login-screen').style.display = 'flex';
       document.getElementById('login-password').value = '';
+    }
+    function sessionExpired() { if (currentUser) showLogin(); }
+
+    // Logout Handler
+    async function handleLogout() {
+      try { await api('/api/login', { method: 'DELETE' }); } catch (e) { /* cookie expires anyway */ }
+      showLogin();
     }
 
     // Page Switching
@@ -1422,14 +1629,34 @@
         </div>
       `;
 
-      // Monthly Chart Simulation
-      const months = ['Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov'];
+      // Monthly chart: each record counts in the month of its date
+      const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+      const perMonth = months.map(() => ({ total: 0, available: 0, issued: 0 }));
+      items.forEach(h => {
+        const d = new Date(h.createdAt);
+        if (isNaN(d) || d.getFullYear() !== chartYear) return;
+        const slot = perMonth[d.getMonth()];
+        slot.total++;
+        if (h.status === 'Available') slot.available++;
+        if (h.status === 'Issued') slot.issued++;
+      });
+      const peak = Math.max(1, ...perMonth.map(s => s.total));
+      document.getElementById('chart-year').textContent = chartYear;
+      const bar = (n, color, label) => `
+        <div class="bar-wrap" title="${label}: ${n}">
+          ${n ? `<span class="bar-count">${n}</span>` : ''}
+          <div class="bar-fill" style="height: ${n ? Math.max(3, Math.round(n / peak * 80)) : 0}%; background: ${color};"></div>
+        </div>`;
       const chartEl = document.getElementById('bar-chart');
       chartEl.innerHTML = months.map((m, i) => {
-        const heightPct = Math.min(100, Math.max(15, Math.round((0.5 + (i * 0.1)) * (total ? 75 : 20))));
+        const s = perMonth[i];
         return `
           <div class="bar-col">
-            <div class="bar-fill" style="height: ${heightPct}%;"></div>
+            <div class="bar-slot">
+              ${bar(s.total, 'var(--blue)', m + ' total')}
+              ${bar(s.available, 'var(--green)', m + ' available')}
+              ${bar(s.issued, 'var(--orange)', m + ' issued')}
+            </div>
             <div class="bar-label">${m}</div>
           </div>
         `;
@@ -1464,14 +1691,16 @@
 
       const filtered = items.filter(h => {
         const matchesFilter = (filter === 'All' || h.status === filter);
-        const text = `${h.tag} ${h.brand} ${h.model} ${h.serial} ${h.assignedTo}`.toLowerCase();
+        const text = `${h.tag} ${h.brand} ${h.model} ${h.serial} ${h.assignedTo} ${h.department}`.toLowerCase();
         return matchesFilter && text.includes(q);
       });
 
       const tbody = document.getElementById('inventory-table-body');
       document.getElementById('btn-add-inventory-row').style.display = isAdmin ? '' : 'none';
+      document.getElementById('btn-import-excel').style.display = isAdmin ? '' : 'none';
+      document.getElementById('excel-drop').style.display = isAdmin ? '' : 'none';
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:30px;">No headset records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:30px;">No headset records found.</td></tr>`;
         return;
       }
 
@@ -1480,6 +1709,7 @@
           <td>${inventoryInput(h, 'brand', h.brand)}</td>
           <td>${inventoryInput(h, 'serial', h.serial)}</td>
           <td>${inventoryInput(h, 'assignedTo', h.assignedTo)}</td>
+          <td>${inventoryInput(h, 'department', h.department)}</td>
           <td>${isAdmin ? `<select class="inventory-cell-input" onchange="updateInventoryField('${escapeHtml(h.id)}','status',this.value)">${['Available','Issued','Defective'].map(s => `<option value="${s}" ${h.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>` : `<span class="status-badge badge-${escapeHtml(h.status).toLowerCase()}">${escapeHtml(h.status)}</span>`}</td>
           <td>${inventoryInput(h, 'createdAt', h.createdAt, 'date')}</td>
           <td>${inventoryInput(h, 'notes', h.notes)}</td>
@@ -1549,7 +1779,7 @@
             <td>
               <div style="display:flex; align-items:center; gap:10px;">
                 <span class="icon" style="color:var(--text-muted);">visibility</span>
-                <span>${u.username}</span>
+                <span>${escapeHtml(u.username)}</span>
               </div>
             </td>
             <td><span class="status-badge" style="background:#F1F5F9; color:var(--text-muted);">Viewer • Read-Only</span></td>
@@ -1616,7 +1846,7 @@
       e.preventDefault();
       const id = document.getElementById('headset-id').value;
       const headsetData = {
-        id: id || Date.now().toString(),
+        id: id || crypto.randomUUID(),
         tag: document.getElementById('hs-tag').value.trim(),
         brand: document.getElementById('hs-brand').value.trim(),
         model: document.getElementById('hs-model').value.trim(),
@@ -1625,8 +1855,6 @@
         assignedTo: document.getElementById('hs-assigned').value.trim(),
         department: document.getElementById('hs-department').value.trim(),
         notes: document.getElementById('hs-notes').value.trim(),
-        remarks2: id ? (items.find(x => x.id === id)?.remarks2 || '') : '',
-        remarks3: id ? (items.find(x => x.id === id)?.remarks3 || '') : '',
         createdAt: new Date(`${document.getElementById('hs-date').value}T12:00:00`).toISOString()
       };
 
@@ -1637,7 +1865,7 @@
         items.unshift(headsetData);
       }
 
-      saveState();
+      queueSave(headsetData);
       closeHeadsetModal();
       renderAll();
     }
@@ -1648,11 +1876,15 @@
     }
 
     function deleteHeadset(id) {
-      if (confirm('Are you sure you want to delete this headset record?')) {
+      askConfirm('Delete this headset record? This cannot be undone.', () => {
         items = items.filter(x => x.id !== id);
-        saveState();
+        clearTimeout(saveTimers[id]); delete saveTimers[id]; failedIds.delete(id);
         renderAll();
-      }
+        api('/api/headsets', { method: 'DELETE', body: JSON.stringify({ id }) }).catch(async err => {
+          setSync('error', err.message);
+          try { await loadItems(); renderAll(); } catch (e2) { /* offline */ }
+        });
+      }, 'Delete');
     }
 
     // User Modal Actions
@@ -1666,29 +1898,231 @@
       document.getElementById('user-modal').style.display = 'none';
     }
 
-    function saveUser(e) {
+    async function saveUser(e) {
       e.preventDefault();
-      const u = document.getElementById('new-user-name').value.trim();
-      const p = document.getElementById('new-user-pass').value;
-
-      if (u === 'administrator' || viewerAccounts.some(x => x.username === u)) {
-        alert('Username already exists.');
+      const nameEl = document.getElementById('new-user-name');
+      const passEl = document.getElementById('new-user-pass');
+      const u = nameEl.value.trim();
+      const p = passEl.value;
+      try {
+        await api('/api/users', { method: 'POST', body: JSON.stringify({ username: u, password: p }) });
+      } catch (err) {
+        const target = /password/i.test(err.message) ? passEl : nameEl;
+        target.setCustomValidity(err.message);
+        target.reportValidity();
+        target.oninput = ev => ev.target.setCustomValidity('');
         return;
       }
-
-      viewerAccounts.push({ username: u, password: p });
-      saveState();
       closeUserModal();
-      renderUsers();
+      loadUsers();
     }
 
     function deleteUser(idx) {
-      if (confirm('Are you sure you want to remove this user?')) {
-        viewerAccounts.splice(idx, 1);
-        saveState();
-        renderUsers();
+      const user = viewerAccounts[idx];
+      if (!user) return;
+      askConfirm('Remove ' + user.username + '? They will no longer be able to sign in.', async () => {
+        try { await api('/api/users', { method: 'DELETE', body: JSON.stringify({ username: user.username }) }); } catch (err) { setSync('error', err.message); }
+        loadUsers();
+      }, 'Remove');
+    }
+    // ---- Excel import ----
+    const COLUMN_ALIASES = {
+      brand: ['brand', 'make'],
+      model: ['model'],
+      tag: ['asset tag', 'assettag', 'tag', 'asset', 'asset no', 'asset number'],
+      serial: ['serial', 'serial no', 'serial number', 'serial #', 's/n', 'sn', 's n'],
+      assignedTo: ['agent name', 'agent', 'employee', 'employee name', 'assigned to', 'name', 'user'],
+      department: ['campaign', 'department', 'dept', 'lob'],
+      status: ['status'],
+      createdAt: ['date', 'date issued', 'date received', 'date added', 'created'],
+      notes: ['remarks', 'remark', 'notes', 'note', 'comments']
+    };
+    const FIELD_LABELS = { brand: 'Brand', model: 'Model', tag: 'Asset Tag', serial: 'Serial', assignedTo: 'Agent Name', department: 'Campaign', status: 'Status', createdAt: 'Date', notes: 'Remarks' };
+    const FUZZY_WORDS = [['serial', 'serial'], ['assignedTo', 'agent'], ['department', 'campaign'], ['notes', 'remark'], ['status', 'status'], ['createdAt', 'date'], ['brand', 'brand'], ['model', 'model'], ['tag', 'asset tag']];
+
+    function normHeader(s) {
+      return String(s ?? '').toLowerCase().replace(/[._]/g, ' ').replace(/\s+/g, ' ').trim();
+    }
+
+    function matchField(h) {
+      if (!h) return null;
+      for (const [field, names] of Object.entries(COLUMN_ALIASES)) if (names.includes(h)) return field;
+      for (const [field, word] of FUZZY_WORDS) if (h.includes(word)) return field;
+      return null;
+    }
+
+    // Read a cell the way Excel shows it: whole numbers stay whole (serials), date cells become dates.
+    function cellValue(cell) {
+      if (!cell) return '';
+      if (cell.t === 'n') {
+        if (cell.z && XLSX.SSF.is_date(cell.z)) {
+          const p = XLSX.SSF.parse_date_code(cell.v);
+          if (p) return new Date(p.y, p.m - 1, p.d, 12);
+        }
+        if (Number.isInteger(cell.v)) return BigInt(cell.v).toString();
+        return cell.w != null ? String(cell.w).trim() : String(cell.v);
+      }
+      if (cell.t === 'd') return cell.v;
+      if (cell.t === 'b') return cell.v ? 'TRUE' : 'FALSE';
+      return String(cell.w ?? cell.v ?? '').trim();
+    }
+
+    function sheetToGrid(ws) {
+      if (!ws || !ws['!ref']) return [];
+      const rng = XLSX.utils.decode_range(ws['!ref']);
+      const rows = [];
+      for (let r = rng.s.r; r <= rng.e.r; r++) {
+        const row = [];
+        for (let c = rng.s.c; c <= rng.e.c; c++) row.push(cellValue(ws[XLSX.utils.encode_cell({ r, c })]));
+        rows.push(row);
+      }
+      return rows;
+    }
+
+    function toIsoDate(v) {
+      let d = null;
+      if (v instanceof Date && !isNaN(v)) d = v;
+      else if (typeof v === 'string' && /^\d{5}$/.test(v.trim()) && +v > 20000 && +v < 80000) {
+        const p = XLSX.SSF.parse_date_code(+v);
+        if (p) d = new Date(p.y, p.m - 1, p.d);
+      } else if (typeof v === 'string' && v.trim()) {
+        const t = new Date(v.trim());
+        if (!isNaN(t)) d = t;
+      }
+      return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).toISOString() : null;
+    }
+
+    function parseWorkbook(buf) {
+      const wb = XLSX.read(buf, { type: 'array' });
+      for (const name of wb.SheetNames) {
+        const rows = sheetToGrid(wb.Sheets[name]);
+        let headerIdx = -1, map = {};
+        for (let r = 0; r < Math.min(rows.length, 15); r++) {
+          const m = {};
+          rows[r].forEach((cell, c) => {
+            const f = matchField(normHeader(cell instanceof Date ? '' : cell));
+            if (f && m[f] === undefined) m[f] = c;
+          });
+          if (Object.keys(m).length >= 2) { headerIdx = r; map = m; break; }
+        }
+        if (headerIdx < 0) continue;
+        const text = (row, f) => {
+          if (map[f] === undefined) return '';
+          const v = row[map[f]];
+          return v instanceof Date ? v.toLocaleDateString('en-US') : String(v ?? '').trim();
+        };
+        const recs = [];
+        rows.slice(headerIdx + 1).forEach(row => {
+          const rec = { brand: text(row, 'brand'), model: text(row, 'model'), tag: text(row, 'tag'), serial: text(row, 'serial'), assignedTo: text(row, 'assignedTo'), department: text(row, 'department'), notes: text(row, 'notes') };
+          if (!Object.values(rec).some(Boolean)) return;
+          const repeatsHeader = Object.keys(map).filter(f => normHeader(rec[f] ?? text(row, f)) === normHeader(rows[headerIdx][map[f]])).length >= 2;
+          if (repeatsHeader) return;
+          const st = text(row, 'status').toLowerCase();
+          rec.status = /^(issu|assign|in use|deploy)/.test(st) ? 'Issued' : /defect|broken|damag/.test(st) ? 'Defective' : st ? 'Available' : (rec.assignedTo ? 'Issued' : 'Available');
+          rec.createdAt = (map.createdAt !== undefined && toIsoDate(row[map.createdAt])) || new Date().toISOString();
+          recs.push(rec);
+        });
+        const found = Object.keys(FIELD_LABELS).filter(f => map[f] !== undefined).map(f => FIELD_LABELS[f]);
+        const missing = Object.keys(FIELD_LABELS).filter(f => map[f] === undefined).map(f => FIELD_LABELS[f]);
+        return { recs, found, missing, sheet: name };
+      }
+      throw new Error('Could not find the header row. Use column names like Brand, Serial, Agent Name, Campaign, Status, Date, Remarks.');
+    }
+
+    let pendingImport = null;
+
+    async function finishImport(mode) {
+      if (!pendingImport) return;
+      const { recs, file } = pendingImport;
+      pendingImport = null;
+      document.getElementById('import-modal').style.display = 'none';
+      let fresh = recs.map(r => ({ id: crypto.randomUUID(), ...r }));
+      let dup = 0;
+      if (mode === 'add') {
+        const known = new Set(items.map(x => String(x.serial || '').toLowerCase()).filter(Boolean));
+        fresh = fresh.filter(r => {
+          const s = r.serial.toLowerCase();
+          if (s && known.has(s)) { dup++; return false; }
+          if (s) known.add(s);
+          return true;
+        });
+      }
+      const box = document.getElementById('import-status');
+      if (!fresh.length) {
+        box.className = 'import-status';
+        box.textContent = 'Nothing new to add. All ' + dup + ' rows are already in the list (same serial).';
+        box.hidden = false;
+        return;
+      }
+      setSync('saving');
+      try {
+        await api('/api/headsets?bulk=1', { method: 'POST', body: JSON.stringify({ mode, items: fresh }) });
+        await loadItems();
+        document.getElementById('search-inventory').value = '';
+        document.getElementById('filter-inventory').value = 'All';
+        renderAll();
+        setSync('saved');
+        box.className = 'import-status';
+        box.textContent = (mode === 'add' ? 'Added ' : 'Replaced the list with ') + fresh.length + ' row' + (fresh.length === 1 ? '' : 's') + ' from ' + file + (dup ? '. Skipped ' + dup + ' already in the list (same serial).' : '.');
+      } catch (err) {
+        setSync('error', err.message);
+        box.className = 'import-status error';
+        box.textContent = 'Import failed: ' + err.message;
+      }
+      box.hidden = false;
+    }
+
+    async function importExcelFile(file) {
+      if (!isAdmin || !file) return;
+      const box = document.getElementById('import-status');
+      try {
+        if (typeof XLSX === 'undefined') throw new Error('The Excel reader did not load. Check your connection and reload the page.');
+        const res = parseWorkbook(await file.arrayBuffer());
+        if (!res.recs.length) throw new Error('No rows found under the header in ' + file.name + '.');
+        pendingImport = { recs: res.recs, file: file.name };
+        const withSerial = res.recs.filter(r => r.serial).length;
+        document.getElementById('import-summary').textContent =
+          file.name + ' (' + res.sheet + '): ' + res.recs.length + ' rows, ' + withSerial + ' with a serial number. ' +
+          'Columns found: ' + res.found.join(', ') + '.' + (res.missing.length ? ' Not in file: ' + res.missing.join(', ') + '.' : '') +
+          ' The list now has ' + items.length + ' rows. Replace list makes this page match the Excel file, in the same order.';
+        document.getElementById('import-modal').style.display = 'flex';
+      } catch (e) {
+        box.textContent = e.message || 'Could not read that file.';
+        box.className = 'import-status error';
+        box.hidden = false;
       }
     }
+
+    document.getElementById('import-cancel').onclick = () => { pendingImport = null; document.getElementById('import-modal').style.display = 'none'; };
+    document.getElementById('import-add').onclick = () => finishImport('add');
+    document.getElementById('import-replace').onclick = () => finishImport('replace');
+
+    (function setupExcelImport() {
+      const drop = document.getElementById('excel-drop');
+      const input = document.getElementById('excel-file');
+      input.addEventListener('change', () => { importExcelFile(input.files[0]); input.value = ''; });
+      let depth = 0;
+      const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
+      window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; drop.classList.add('over'); });
+      window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
+      window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) drop.classList.remove('over'); });
+      window.addEventListener('drop', e => {
+        if (!hasFiles(e)) return;
+        e.preventDefault();
+        depth = 0;
+        drop.classList.remove('over');
+        const f = e.dataTransfer.files[0];
+        if (f && isAdmin) { switchPage('inventory'); importExcelFile(f); }
+      });
+    })();
+
+    // Restore an existing session (cookie) on page load
+    (async function boot() {
+      try {
+        const res = await fetch('/api/login', { credentials: 'same-origin' });
+        if (res.ok) enterApp(await res.json());
+      } catch (e) { /* show the login screen */ }
+    })();
   </script>
 </body>
 </html>

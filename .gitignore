@@ -1,9 +1,4 @@
-.dart_tool/
-.packages
-build/
-.flutter-plugins
-.flutter-plugins-dependencies
-.wrangler/
 node_modules/
+.wrangler/
+.dev.vars
 .env
-.env.*
