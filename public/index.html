@@ -946,7 +946,7 @@
           <span class="icon">bar_chart</span>
           <span>Reports</span>
         </li>
-        <li class="nav-item" onclick="switchPage('settings')">
+        <li class="nav-item" id="nav-settings" onclick="switchPage('settings')">
           <span class="icon">settings</span>
           <span>Settings</span>
         </li>
@@ -968,11 +968,6 @@
       <header class="topbar">
         <div class="topbar-title"><img class="topbar-company-logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMDAwIDIxMCIgcm9sZT0iaW1nIiBhcmlhLWxhYmVsbGVkYnk9InRpdGxlIj4KICA8dGl0bGUgaWQ9InRpdGxlIj5ILkMuIER1Y3VzaW4gSW5jb3Jwb3JhdGVkPC90aXRsZT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg4IDgpIHNjYWxlKDEuNDUgMSkiPgogICAgPGVsbGlwc2UgY3g9IjEwNSIgY3k9Ijk0IiByeD0iOTMiIHJ5PSI4OCIgZmlsbD0iIzEwMjQ0YSIvPgogICAgPGVsbGlwc2UgY3g9Ijk2IiBjeT0iMTAzIiByeD0iODYiIHJ5PSI4MiIgZmlsbD0iIzJmNjNhZCIvPgogICAgPGVsbGlwc2UgY3g9Ijk2IiBjeT0iMTAzIiByeD0iNjEiIHJ5PSI1NyIgZmlsbD0iIzEwMjQ0YSIvPgogICAgPGVsbGlwc2UgY3g9IjEwMiIgY3k9Ijk4IiByeD0iNTIiIHJ5PSI0OCIgZmlsbD0iI2ZmZmZmZiIvPgogICAgPHBhdGggZD0iTTg0IDIzaDI4djE2MEg4NHoiIGZpbGw9IiMyZjYzYWQiLz4KICA8L2c+CiAgPHRleHQgeD0iMzE4IiB5PSIxMTMiIGZpbGw9IiMyZjYzYWQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iMTAwIiBsZXR0ZXItc3BhY2luZz0iMiI+SC5DLkR1Y3VzaW48L3RleHQ+CiAgPHRleHQgeD0iMzIyIiB5PSIxNzgiIGZpbGw9IiMyZjYzYWQiIGZvbnQtZmFtaWx5PSJHZW9yZ2lhLCAnVGltZXMgTmV3IFJvbWFuJywgc2VyaWYiIGZvbnQtc2l6ZT0iNDAiIGxldHRlci1zcGFjaW5nPSIxMSI+SU5DT1JQT1JBVEVEPC90ZXh0Pgo8L3N2Zz4K" alt=""><span>Headset Inventory</span></div>
         <div class="topbar-right">
-          <button type="button" class="badge-pill" id="sync-pill" onclick="retryFailed()" style="border:0; cursor:default;">
-            <span class="icon" id="sync-icon" style="font-size: 16px; color: var(--green);">cloud_done</span>
-            <span id="sync-text">Saved</span>
-          </button>
-
           <div class="user-pill">
             <div class="user-avatar">
               <span class="icon">person</span>
@@ -1125,7 +1120,7 @@
                   <th>Status</th>
                   <th>Date</th>
                   <th>Remarks</th>
-                  <th>Remove</th>
+                  <th id="th-remove">Remove</th>
                 </tr>
               </thead>
               <tbody id="inventory-table-body">
@@ -1190,10 +1185,10 @@
 
           <div class="panel" style="margin-bottom: 16px;">
             <div style="display: flex; gap: 16px; align-items: center;">
-              <span class="icon" style="font-size: 32px; color: var(--blue);">cloud</span>
+              <span class="icon" style="font-size: 32px; color: var(--blue);">storage</span>
               <div>
-                <div style="font-weight: 700; color: var(--navy);">Cloud Database (Supabase)</div>
-                <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Connect a Supabase project using the setup guide in README.md.</div>
+                <div style="font-weight: 700; color: var(--navy);">Cloudflare D1 Database</div>
+                <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Inventory records and view-only accounts are stored in Cloudflare D1 with parameterized SQL queries.</div>
               </div>
             </div>
           </div>
@@ -1202,8 +1197,8 @@
             <div style="display: flex; gap: 16px; align-items: center;">
               <span class="icon" style="font-size: 32px; color: var(--green);">security</span>
               <div>
-                <div style="font-weight: 700; color: var(--navy);">Access Control</div>
-                <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Enable Supabase Auth and Row Level Security before production use.</div>
+                <div style="font-weight: 700; color: var(--navy);">System Security &amp; Access Control</div>
+                <div style="font-size: 13px; color: var(--text-muted); margin-top: 4px;">Protected with signed HttpOnly __Host-hi_session cookies, PBKDF2 password hashing, IP &amp; account brute-force lockout, same-origin CSRF checks, and strict role separation.</div>
               </div>
             </div>
           </div>
@@ -1347,9 +1342,9 @@
         </div>
 
         <div class="form-group">
-          <label>Password (at least 6 characters)</label>
+          <label>Password (8+ characters, with letter and number)</label>
           <div class="input-wrapper">
-            <input type="password" id="new-user-pass" required style="padding-left: 14px;">
+            <input type="password" id="new-user-pass" minlength="8" required style="padding-left: 14px;">
           </div>
         </div>
 
@@ -1384,7 +1379,7 @@
     </div>
   </div>
 
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" integrity="sha384-vtjasyidUo0kW94K5MXDXntzOJpQgBKXmE7e2Ga4LG0skTTLeBi97eFAXsqewJjw" crossorigin="anonymous"></script>
   <!-- SCRIPT -->
   <script>
     // State (loaded from the server after sign-in)
@@ -1397,7 +1392,7 @@
 
     // ---- Server API ----
     async function api(path, options = {}) {
-      const opts = { credentials: 'same-origin', ...options, headers: { ...(options.body ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) } };
+      const opts = { credentials: 'same-origin', ...options, headers: { 'x-requested-with': 'fetch', ...(options.body ? { 'content-type': 'application/json' } : {}), ...(options.headers || {}) } };
       let res;
       try { res = await fetch(path, opts); } catch (e) { throw new Error('Cannot reach the server. Check your connection.'); }
       let data = null;
@@ -1413,15 +1408,17 @@
     let pollTimer = null;
 
     function setSync(kind, text) {
-      const pill = document.getElementById('sync-pill');
-      const icon = document.getElementById('sync-icon');
-      const label = document.getElementById('sync-text');
-      if (!pill) return;
-      const map = { saved: ['cloud_done', 'var(--green)', 'Saved'], saving: ['cloud_sync', 'var(--orange)', 'Saving...'], error: ['cloud_off', 'var(--red)', text || 'Not saved. Click to retry'] };
-      const m = map[kind];
-      icon.textContent = m[0]; icon.style.color = m[1]; label.textContent = m[2];
-      pill.style.cursor = kind === 'error' ? 'pointer' : 'default';
-      pill.title = kind === 'error' ? (text || '') : '';
+      const box = document.getElementById('import-status');
+      if (!box) return;
+      if (kind === 'error' && isAdmin) {
+        box.className = 'import-status error';
+        box.textContent = text || 'Changes could not be saved.';
+        box.dataset.syncError = '1';
+        box.hidden = false;
+      } else if (kind === 'saved' && box.dataset.syncError === '1') {
+        delete box.dataset.syncError;
+        box.hidden = true;
+      }
     }
 
     function queueSave(item) {
@@ -1510,9 +1507,19 @@
       if (firstInput) firstInput.focus();
     }
 
+    function formatDateOnly(value) {
+      if (!value) return '—';
+      const s = String(value).trim();
+      if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+      const d = new Date(s);
+      if (isNaN(d)) return s.slice(0, 10) || '—';
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
     function inventoryInput(item, field, value, type = 'text') {
-      if (!isAdmin) return escapeHtml(value || '—');
-      const inputValue = type === 'date' ? (value ? String(value).slice(0, 10) : '') : (value || '');
+      if (!isAdmin) return escapeHtml(type === 'date' ? formatDateOnly(value) : (value || '—'));
+      const dateVal = formatDateOnly(value);
+      const inputValue = type === 'date' ? (dateVal === '—' ? '' : dateVal) : (value || '');
       return `<input class="inventory-cell-input" type="${type}" value="${escapeHtml(inputValue)}" oninput="updateInventoryField('${escapeHtml(item.id)}','${field}',this.value)" aria-label="${field}">`;
     }
 
@@ -1537,6 +1544,7 @@
       document.getElementById('app-container').style.display = 'flex';
       document.getElementById('display-user').textContent = currentUser;
       document.getElementById('nav-users').style.display = isAdmin ? 'flex' : 'none';
+      document.getElementById('nav-settings').style.display = isAdmin ? 'flex' : 'none';
       document.getElementById('btn-add-headset').style.display = isAdmin ? 'inline-flex' : 'none';
       setSync('saved');
       renderAll();
@@ -1585,6 +1593,7 @@
 
     // Page Switching
     function switchPage(pageKey) {
+      if (!isAdmin && (pageKey === 'users' || pageKey === 'settings')) pageKey = 'dashboard';
       document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
       document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
 
@@ -1674,11 +1683,11 @@
                 <span class="icon">headphones</span>
               </div>
               <div>
-                <div style="font-weight:700; color:var(--navy); font-size:13.5px;">${h.tag} • ${h.brand} ${h.model}</div>
-                <div style="font-size:12px; color:var(--text-muted);">${h.assignedTo ? h.assignedTo : 'Not assigned'}</div>
+                <div style="font-weight:700; color:var(--navy); font-size:13.5px;">${escapeHtml(h.tag || '—')} • ${escapeHtml(h.brand)} ${escapeHtml(h.model)}</div>
+                <div style="font-size:12px; color:var(--text-muted);">${escapeHtml(h.assignedTo || 'Not assigned')}</div>
               </div>
             </div>
-            <span class="status-badge badge-${h.status.toLowerCase()}">${h.status}</span>
+            <span class="status-badge badge-${escapeHtml(h.status).toLowerCase()}">${escapeHtml(h.status)}</span>
           </div>
         `).join('');
       }
@@ -1699,8 +1708,10 @@
       document.getElementById('btn-add-inventory-row').style.display = isAdmin ? '' : 'none';
       document.getElementById('btn-import-excel').style.display = isAdmin ? '' : 'none';
       document.getElementById('excel-drop').style.display = isAdmin ? '' : 'none';
+      const thRemove = document.getElementById('th-remove');
+      if (thRemove) thRemove.style.display = isAdmin ? '' : 'none';
       if (filtered.length === 0) {
-        tbody.innerHTML = `<tr><td colspan="8" style="text-align:center; color:var(--text-muted); padding:30px;">No headset records found.</td></tr>`;
+        tbody.innerHTML = `<tr><td colspan="${isAdmin ? 8 : 7}" style="text-align:center; color:var(--text-muted); padding:30px;">No headset records found.</td></tr>`;
         return;
       }
 
@@ -1713,7 +1724,7 @@
           <td>${isAdmin ? `<select class="inventory-cell-input" onchange="updateInventoryField('${escapeHtml(h.id)}','status',this.value)">${['Available','Issued','Defective'].map(s => `<option value="${s}" ${h.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>` : `<span class="status-badge badge-${escapeHtml(h.status).toLowerCase()}">${escapeHtml(h.status)}</span>`}</td>
           <td>${inventoryInput(h, 'createdAt', h.createdAt, 'date')}</td>
           <td>${inventoryInput(h, 'notes', h.notes)}</td>
-          <td><button class="row-remove-btn" type="button" onclick="deleteHeadset('${escapeHtml(h.id)}')">Remove</button></td>
+          ${isAdmin ? `<td><button class="row-remove-btn" type="button" onclick="deleteHeadset('${escapeHtml(h.id)}')">Remove</button></td>` : ''}
         </tr>
       `).join('');
 
@@ -1733,10 +1744,10 @@
       }
       tbody.innerHTML = assigned.map(h => `
         <tr>
-          <td><strong style="color:var(--navy);">${h.assignedTo || 'Unspecified'}</strong></td>
-          <td>${h.tag}</td>
-          <td>${h.brand} ${h.model}</td>
-          <td>${h.department || '—'}</td>
+          <td><strong style="color:var(--navy);">${escapeHtml(h.assignedTo || 'Unspecified')}</strong></td>
+          <td>${escapeHtml(h.tag)}</td>
+          <td>${escapeHtml(h.brand)} ${escapeHtml(h.model)}</td>
+          <td>${escapeHtml(h.department || '—')}</td>
           <td><span class="status-badge badge-issued">Issued</span></td>
         </tr>
       `).join('');
@@ -1814,7 +1825,8 @@
         document.getElementById('hs-model').value = headset.model;
         document.getElementById('hs-serial').value = headset.serial;
         document.getElementById('hs-status').value = headset.status;
-        document.getElementById('hs-date').value = headset.createdAt ? new Date(headset.createdAt).toISOString().slice(0, 10) : localDateValue();
+        const modalDate = formatDateOnly(headset.createdAt);
+        document.getElementById('hs-date').value = modalDate === '—' ? localDateValue() : modalDate;
         document.getElementById('hs-assigned').value = headset.assignedTo;
         document.getElementById('hs-department').value = headset.department;
         document.getElementById('hs-notes').value = headset.notes;

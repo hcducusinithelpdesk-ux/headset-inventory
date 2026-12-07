@@ -35,7 +35,8 @@ export async function onRequestGet({ env }) {
 }
 
 // Create or update one record.
-export async function onRequestPut({ request, env }) {
+export async function onRequestPut({ request, env, data }) {
+  if (!data?.session || data.session.role !== "admin") return json({ error: "Administrator access required" }, 403);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
   if (!body || !clean(body.id, 64)) return json({ error: "id is required" }, 400);
@@ -52,7 +53,8 @@ export async function onRequestPut({ request, env }) {
 }
 
 // POST /api/headsets?bulk=1  { mode: "replace" | "add", items: [...] }  (Excel import)
-export async function onRequestPost({ request, env }) {
+export async function onRequestPost({ request, env, data }) {
+  if (!data?.session || data.session.role !== "admin") return json({ error: "Administrator access required" }, 403);
   if (!new URL(request.url).searchParams.has("bulk")) return json({ error: "Use PUT to save a record" }, 400);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
@@ -91,7 +93,8 @@ export async function onRequestPost({ request, env }) {
   return json({ ok: true, count: rows.length }, 201);
 }
 
-export async function onRequestDelete({ request, env }) {
+export async function onRequestDelete({ request, env, data }) {
+  if (!data?.session || data.session.role !== "admin") return json({ error: "Administrator access required" }, 403);
   let body;
   try { body = await request.json(); } catch { return json({ error: "Invalid JSON body" }, 400); }
   const id = clean(body && body.id, 64);
