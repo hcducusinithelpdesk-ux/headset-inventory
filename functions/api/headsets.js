@@ -1,6 +1,6 @@
 import { json } from "../../lib/auth.js";
 
-const STATUSES = ["Available", "Issued", "Defective"];
+const STATUSES = ["Available", "Issued", "Defective", "Surrender"];
 const MAX_BULK = 3000;
 const CHUNK = 200;
 

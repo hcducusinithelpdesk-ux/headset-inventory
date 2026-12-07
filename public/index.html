@@ -440,7 +440,7 @@
     /* Dashboard Cards */
     .stats-grid {
       display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
       gap: 16px;
       margin-bottom: 24px;
     }
@@ -785,6 +785,11 @@
       color: var(--red);
     }
 
+    .badge-surrender {
+      background: var(--orange-light);
+      color: #B45309;
+    }
+
     .action-btn {
       background: none;
       border: none;
@@ -1032,6 +1037,15 @@
                 <div class="stat-value" id="stat-defective">0</div>
               </div>
             </div>
+            <div class="stat-card">
+              <div class="stat-icon" style="background: var(--orange-light); color: var(--orange);">
+                <span class="icon">assignment_return</span>
+              </div>
+              <div>
+                <div class="stat-label">Surrender</div>
+                <div class="stat-value" id="stat-surrender">0</div>
+              </div>
+            </div>
           </div>
 
           <div class="panels-grid">
@@ -1107,6 +1121,7 @@
               <option value="Available">Available</option>
               <option value="Issued">Issued</option>
               <option value="Defective">Defective</option>
+              <option value="Surrender">Surrender</option>
             </select>
             <button class="btn btn-primary" id="btn-add-inventory-row" type="button" onclick="addInventoryRow()">Add Row</button>
             <button class="btn btn-secondary" id="btn-import-excel" type="button" onclick="document.getElementById('excel-file').click()">Import Excel</button>
@@ -1308,6 +1323,7 @@
             <option value="Available">Available</option>
             <option value="Issued">Issued</option>
             <option value="Defective">Defective</option>
+            <option value="Surrender">Surrender</option>
           </select>
         </div>
 
@@ -1637,11 +1653,13 @@
       const available = items.filter(x => x.status === 'Available').length;
       const issued = items.filter(x => x.status === 'Issued').length;
       const defective = items.filter(x => x.status === 'Defective').length;
+      const surrender = items.filter(x => x.status === 'Surrender').length;
 
       document.getElementById('stat-total').textContent = total;
       document.getElementById('stat-available').textContent = available;
       document.getElementById('stat-issued').textContent = issued;
       document.getElementById('stat-defective').textContent = defective;
+      document.getElementById('stat-surrender').textContent = surrender;
 
       document.getElementById('total-assets-summary').textContent = `${total} total assets`;
 
@@ -1659,6 +1677,10 @@
         <div class="progress-row">
           <div class="progress-labels"><span>Defective</span><span>${defective}</span></div>
           <div class="progress-track"><div class="progress-bar" style="width: ${total ? (defective/total*100) : 0}%; background: var(--red);"></div></div>
+        </div>
+        <div class="progress-row">
+          <div class="progress-labels"><span>Surrender</span><span>${surrender}</span></div>
+          <div class="progress-track"><div class="progress-bar" style="width: ${total ? (surrender/total*100) : 0}%; background: var(--orange);"></div></div>
         </div>
       `;
 
@@ -1750,7 +1772,7 @@
           <td>${inventoryInput(h, 'serial', h.serial)}</td>
           <td>${inventoryInput(h, 'assignedTo', h.assignedTo)}</td>
           <td>${inventoryInput(h, 'department', h.department)}</td>
-          <td>${isAdmin ? `<select class="inventory-cell-input" onchange="updateInventoryField('${escapeHtml(h.id)}','status',this.value)">${['Available','Issued','Defective'].map(s => `<option value="${s}" ${h.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>` : `<span class="status-badge badge-${escapeHtml(h.status).toLowerCase()}">${escapeHtml(h.status)}</span>`}</td>
+          <td>${isAdmin ? `<select class="inventory-cell-input" onchange="updateInventoryField('${escapeHtml(h.id)}','status',this.value)">${['Available','Issued','Defective','Surrender'].map(s => `<option value="${s}" ${h.status === s ? 'selected' : ''}>${s}</option>`).join('')}</select>` : `<span class="status-badge badge-${escapeHtml(h.status).toLowerCase()}">${escapeHtml(h.status)}</span>`}</td>
           <td>${inventoryInput(h, 'createdAt', h.createdAt, 'date')}</td>
           <td>${inventoryInput(h, 'notes', h.notes)}</td>
           ${isAdmin ? `<td><button class="row-remove-btn" type="button" onclick="deleteHeadset('${escapeHtml(h.id)}')">Remove</button></td>` : ''}
@@ -1858,7 +1880,7 @@
     // Render Reports
     function renderReports() {
       const listEl = document.getElementById('reports-summary-list');
-      const statuses = ['Available', 'Issued', 'Defective'];
+      const statuses = ['Available', 'Issued', 'Defective', 'Surrender'];
       listEl.innerHTML = statuses.map(s => {
         const count = items.filter(x => x.status === s).length;
         return `
@@ -2136,7 +2158,7 @@
           const repeatsHeader = Object.keys(map).filter(f => normHeader(rec[f] ?? text(row, f)) === normHeader(rows[headerIdx][map[f]])).length >= 2;
           if (repeatsHeader) return;
           const st = text(row, 'status').toLowerCase();
-          rec.status = /^(issu|assign|in use|deploy)/.test(st) ? 'Issued' : /defect|broken|damag/.test(st) ? 'Defective' : st ? 'Available' : (rec.assignedTo ? 'Issued' : 'Available');
+          rec.status = /^(issu|assign|in use|deploy)/.test(st) ? 'Issued' : /defect|broken|damag/.test(st) ? 'Defective' : /surrend|return/.test(st) ? 'Surrender' : st ? 'Available' : (rec.assignedTo ? 'Issued' : 'Available');
           rec.createdAt = (map.createdAt !== undefined && toIsoDate(row[map.createdAt])) || new Date().toISOString();
           recs.push(rec);
         });
