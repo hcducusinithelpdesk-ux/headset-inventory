@@ -943,6 +943,10 @@
           <span class="icon">inventory_2</span>
           <span>Inventory</span>
         </li>
+        <li class="nav-item" onclick="switchPage('defective')">
+          <span class="icon">report_problem</span>
+          <span>Defective</span>
+        </li>
         <li class="nav-item" onclick="switchPage('assignments')">
           <span class="icon">assignment_ind</span>
           <span>Assignments</span>
@@ -1155,6 +1159,72 @@
           </div>
         </section>
 
+        <!-- DEFECTIVE PAGE -->
+        <section id="page-defective" class="page">
+          <div class="page-header">
+            <div>
+              <h2 class="page-title">Defective Headsets</h2>
+              <div class="page-subtitle">Track defective asset IDs, conditions, last known users, and damages</div>
+            </div>
+          </div>
+
+          <div class="search-filter-bar">
+            <div class="search-input-box">
+              <span class="icon">search</span>
+              <input type="text" id="search-defective" placeholder="Search brand/model, defective asset ID, condition, user, issue..." oninput="renderDefectiveTable()">
+            </div>
+            <select class="filter-select" id="filter-defective" onchange="renderDefectiveTable()">
+              <option value="All">All Status</option>
+            </select>
+            <button class="btn btn-primary" id="btn-add-defective-row" type="button" onclick="addDefectiveRow()">Add Row</button>
+            <button class="btn btn-secondary" id="btn-import-defective-excel" type="button" onclick="document.getElementById('defective-excel-file').click()">Import Excel</button>
+            <input type="file" id="defective-excel-file" accept=".xlsx,.xls,.csv" hidden>
+          </div>
+
+          <div class="excel-drop" id="defective-excel-drop">
+            <span class="icon">upload_file</span>
+            <span>Drag an Excel file here to import defective records. Columns: Brand/Model, Deffective Asset ID, Condition, Last Known User, Issue/damage, Status.</span>
+          </div>
+          <div class="import-status" id="defective-import-status" hidden></div>
+
+          <datalist id="defective-condition-list">
+            <option value="Defective">
+            <option value="Damaged">
+            <option value="Broken">
+            <option value="No Audio">
+            <option value="Mic Issue">
+            <option value="Unrepairable">
+          </datalist>
+          <datalist id="defective-status-list">
+            <option value="Pending">
+            <option value="Defective">
+            <option value="For Repair">
+            <option value="For Replacement">
+            <option value="Replaced">
+            <option value="Pulled Out">
+            <option value="Disposed">
+          </datalist>
+
+          <div class="data-table-card">
+            <table>
+              <thead>
+                <tr>
+                  <th>Brand/Model</th>
+                  <th>Deffective Asset ID</th>
+                  <th>Condition</th>
+                  <th>Last Known User</th>
+                  <th>Issue/damage</th>
+                  <th>Status</th>
+                  <th id="th-defective-remove">Remove</th>
+                </tr>
+              </thead>
+              <tbody id="defective-table-body">
+                <!-- Rows -->
+              </tbody>
+            </table>
+          </div>
+        </section>
+
         <!-- ASSIGNMENTS PAGE -->
         <section id="page-assignments" class="page">
           <div class="page-header">
@@ -1184,15 +1254,18 @@
 
         <!-- REPORTS PAGE -->
         <section id="page-reports" class="page">
-          <div class="page-header">
+          <div class="page-header" style="gap: 12px; flex-wrap: wrap;">
             <div>
               <h2 class="page-title">Reports</h2>
               <div class="page-subtitle">Inventory summary & status analysis</div>
             </div>
-            <button type="button" class="btn btn-primary" onclick="exportInventoryCsv()">
-              <span class="icon">download</span>
-              <span>Export CSV</span>
-            </button>
+            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+              <select class="filter-select" id="report-export-select" aria-label="Choose CSV file to export" style="min-width: 240px;"></select>
+              <button type="button" class="btn btn-primary" onclick="exportSelectedCsv()">
+                <span class="icon">download</span>
+                <span>Export CSV</span>
+              </button>
+            </div>
           </div>
 
           <div class="panels-grid" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
@@ -1209,6 +1282,26 @@
                 <span class="status-badge badge-issued" id="reports-campaign-total">0 Deployed</span>
               </div>
               <div id="reports-campaign-list"></div>
+            </div>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div class="panel-title">Pull Out CSV Files</div>
+              <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Choose a report file to download</span>
+            </div>
+            <div class="data-table-card" style="border: 0; box-shadow: none;">
+              <table>
+                <thead>
+                  <tr>
+                    <th>CSV File / Report</th>
+                    <th>Included Data</th>
+                    <th>Rows</th>
+                    <th style="text-align: right;">Action</th>
+                  </tr>
+                </thead>
+                <tbody id="reports-export-list"></tbody>
+              </table>
             </div>
           </div>
         </section>
@@ -1426,6 +1519,7 @@
     let currentUser = null;
     let isAdmin = false;
     let items = [];
+    let defectiveItems = [];
     let viewerAccounts = [];
     let chartYear = new Date().getFullYear();
     function shiftChartYear(step) { chartYear += step; renderDashboard(); }
@@ -1445,10 +1539,12 @@
     // ---- Saving ----
     const saveTimers = {};
     const failedIds = new Set();
+    const saveDefectiveTimers = {};
+    const failedDefectiveIds = new Set();
     let pollTimer = null;
 
-    function setSync(kind, text) {
-      const box = document.getElementById('import-status');
+    function setSync(kind, text, target = 'inventory') {
+      const box = document.getElementById(target === 'defective' ? 'defective-import-status' : 'import-status');
       if (!box) return;
       if (kind === 'error' && isAdmin) {
         box.className = 'import-status error';
@@ -1463,7 +1559,7 @@
 
     function queueSave(item) {
       clearTimeout(saveTimers[item.id]);
-      setSync('saving');
+      setSync('saving', '', 'inventory');
       saveTimers[item.id] = setTimeout(() => persistItem(item.id), 600);
     }
 
@@ -1474,26 +1570,48 @@
       try {
         await api('/api/headsets', { method: 'PUT', body: JSON.stringify(item) });
         failedIds.delete(id);
-        if (!Object.keys(saveTimers).length && !failedIds.size) setSync('saved');
+        if (!Object.keys(saveTimers).length && !failedIds.size) setSync('saved', '', 'inventory');
       } catch (e) {
         failedIds.add(id);
-        setSync('error', e.message);
+        setSync('error', e.message, 'inventory');
       }
     }
 
-    function retryFailed() {
-      const ids = [...failedIds];
-      if (!ids.length) return;
-      setSync('saving');
-      ids.forEach(persistItem);
+    function queueDefectiveSave(item) {
+      clearTimeout(saveDefectiveTimers[item.id]);
+      setSync('saving', '', 'defective');
+      saveDefectiveTimers[item.id] = setTimeout(() => persistDefectiveItem(item.id), 600);
     }
 
-    function hasUnsaved() { return Object.keys(saveTimers).length > 0 || failedIds.size > 0; }
+    async function persistDefectiveItem(id) {
+      delete saveDefectiveTimers[id];
+      const item = defectiveItems.find(x => x.id === id);
+      if (!item) return;
+      try {
+        await api('/api/defective', { method: 'PUT', body: JSON.stringify(item) });
+        failedDefectiveIds.delete(id);
+        if (!Object.keys(saveDefectiveTimers).length && !failedDefectiveIds.size) setSync('saved', '', 'defective');
+      } catch (e) {
+        failedDefectiveIds.add(id);
+        setSync('error', e.message, 'defective');
+      }
+    }
+
+    function hasUnsaved() {
+      return Object.keys(saveTimers).length > 0 || failedIds.size > 0 ||
+        Object.keys(saveDefectiveTimers).length > 0 || failedDefectiveIds.size > 0;
+    }
     window.addEventListener('beforeunload', e => { if (hasUnsaved()) { e.preventDefault(); e.returnValue = ''; } });
 
     async function loadItems() {
       const fresh = await api('/api/headsets');
       if (JSON.stringify(fresh) !== JSON.stringify(items)) { items = fresh; return true; }
+      return false;
+    }
+
+    async function loadDefectiveItems() {
+      const fresh = await api('/api/defective');
+      if (JSON.stringify(fresh) !== JSON.stringify(defectiveItems)) { defectiveItems = fresh; return true; }
       return false;
     }
 
@@ -1507,9 +1625,12 @@
       pollTimer = setInterval(async () => {
         if (hasUnsaved() || document.hidden) return;
         const a = document.activeElement;
-        if (a && a.closest && a.closest('#inventory-table-body')) return;
+        if (a && a.closest && (a.closest('#inventory-table-body') || a.closest('#defective-table-body'))) return;
         if (document.querySelector('.modal-backdrop[style*="flex"]')) return;
-        try { if (await loadItems()) renderAll(); } catch (e) { /* offline: keep what is on screen */ }
+        try {
+          const [invChanged, defChanged] = await Promise.all([loadItems(), loadDefectiveItems()]);
+          if (invChanged || defChanged) renderAll();
+        } catch (e) { /* offline: keep what is on screen */ }
       }, 15000);
     }
     function stopPolling() { clearInterval(pollTimer); pollTimer = null; }
@@ -1588,7 +1709,7 @@
       document.getElementById('btn-add-headset').style.display = isAdmin ? 'inline-flex' : 'none';
       setSync('saved');
       renderAll();
-      loadItems().then(() => renderAll()).catch(e => setSync('error', e.message));
+      Promise.all([loadItems(), loadDefectiveItems()]).then(() => renderAll()).catch(e => setSync('error', e.message));
       loadUsers();
       startPolling();
     }
@@ -1618,6 +1739,7 @@
       currentUser = null;
       isAdmin = false;
       items = [];
+      defectiveItems = [];
       viewerAccounts = [];
       document.getElementById('app-container').style.display = 'none';
       document.getElementById('login-screen').style.display = 'flex';
@@ -1785,6 +1907,85 @@
       });
     }
 
+    function updateDefectiveField(id, field, value) {
+      const item = defectiveItems.find(x => x.id === id);
+      if (!item || !isAdmin) return;
+      item[field] = value;
+      queueDefectiveSave(item);
+    }
+
+    function addDefectiveRow() {
+      if (!isAdmin) return;
+      const row = { id: crypto.randomUUID(), brandModel: '', defectiveAssetId: '', condition: '', lastKnownUser: '', issueDamage: '', status: 'Pending', createdAt: new Date().toISOString() };
+      defectiveItems.unshift(row);
+      queueDefectiveSave(row);
+      document.getElementById('search-defective').value = '';
+      document.getElementById('filter-defective').value = 'All';
+      renderDefectiveTable();
+      const firstInput = document.querySelector('#defective-table-body input');
+      if (firstInput) firstInput.focus();
+    }
+
+    function deleteDefectiveItem(id) {
+      if (!isAdmin) return;
+      askConfirm('Delete this defective record? This cannot be undone.', () => {
+        defectiveItems = defectiveItems.filter(x => x.id !== id);
+        clearTimeout(saveDefectiveTimers[id]); delete saveDefectiveTimers[id]; failedDefectiveIds.delete(id);
+        renderAll();
+        api('/api/defective', { method: 'DELETE', body: JSON.stringify({ id }) }).catch(async err => {
+          setSync('error', err.message, 'defective');
+          try { await loadDefectiveItems(); renderAll(); } catch (e2) { /* offline */ }
+        });
+      }, 'Delete');
+    }
+
+    function defectiveInput(item, field, value, listId = '') {
+      if (!isAdmin) return escapeHtml(value || '—');
+      const listAttr = listId ? ` list="${listId}"` : '';
+      return `<input class="inventory-cell-input" type="text"${listAttr} value="${escapeHtml(value || '')}" oninput="updateDefectiveField('${escapeHtml(item.id)}','${field}',this.value)" aria-label="${field}">`;
+    }
+
+    function renderDefectiveTable() {
+      const filterEl = document.getElementById('filter-defective');
+      const prevFilter = filterEl.value || 'All';
+      const statuses = Array.from(new Set(defectiveItems.map(x => String(x.status || '').trim()).filter(Boolean)))
+        .sort((a, b) => a.localeCompare(b));
+      filterEl.innerHTML = ['<option value="All">All Status</option>', ...statuses.map(s => `<option value="${escapeHtml(s)}">${escapeHtml(s)}</option>`)].join('');
+      filterEl.value = statuses.includes(prevFilter) ? prevFilter : 'All';
+
+      const q = (document.getElementById('search-defective').value || '').toLowerCase();
+      const filter = filterEl.value;
+      const filtered = defectiveItems.filter(d => {
+        const matchesFilter = (filter === 'All' || String(d.status || '').trim() === filter);
+        const text = `${d.brandModel} ${d.defectiveAssetId} ${d.condition} ${d.lastKnownUser} ${d.issueDamage} ${d.status}`.toLowerCase();
+        return matchesFilter && text.includes(q);
+      });
+
+      document.getElementById('btn-add-defective-row').style.display = isAdmin ? '' : 'none';
+      document.getElementById('btn-import-defective-excel').style.display = isAdmin ? '' : 'none';
+      document.getElementById('defective-excel-drop').style.display = isAdmin ? '' : 'none';
+      const thRemove = document.getElementById('th-defective-remove');
+      if (thRemove) thRemove.style.display = isAdmin ? '' : 'none';
+
+      const tbody = document.getElementById('defective-table-body');
+      if (filtered.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="${isAdmin ? 7 : 6}" style="text-align:center; color:var(--text-muted); padding:30px;">No defective records found.</td></tr>`;
+        return;
+      }
+
+      tbody.innerHTML = filtered.map(d => `
+        <tr>
+          <td>${defectiveInput(d, 'brandModel', d.brandModel)}</td>
+          <td>${defectiveInput(d, 'defectiveAssetId', d.defectiveAssetId)}</td>
+          <td>${defectiveInput(d, 'condition', d.condition, 'defective-condition-list')}</td>
+          <td>${defectiveInput(d, 'lastKnownUser', d.lastKnownUser)}</td>
+          <td>${defectiveInput(d, 'issueDamage', d.issueDamage)}</td>
+          <td>${isAdmin ? defectiveInput(d, 'status', d.status, 'defective-status-list') : `<span class="status-badge badge-defective">${escapeHtml(d.status || 'Pending')}</span>`}</td>
+          ${isAdmin ? `<td><button class="row-remove-btn" type="button" onclick="deleteDefectiveItem('${escapeHtml(d.id)}')">Remove</button></td>` : ''}
+        </tr>
+      `).join('');
+    }
+
     // Render Assignments
     function renderAssignments() {
       const assigned = items.filter(h => h.status === 'Issued');
@@ -1849,9 +2050,21 @@
       return `"${s.replace(/"/g, '""')}"`;
     }
 
-    function exportInventoryCsv() {
-      const headers = ['Brand', 'Model', 'Asset Tag', 'Serial', 'Agent Name', 'Campaign', 'Status', 'Date', 'Remarks'];
-      const rows = items.map(h => {
+    function downloadCsvFile(filename, headers, rows) {
+      const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows.map(r => r.map(csvCell).join(','))].join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function inventoryCsvRows(list) {
+      return list.map(h => {
         const d = formatDateOnly(h.createdAt);
         return [
           h.brand || '',
@@ -1863,18 +2076,130 @@
           h.status || '',
           d === '—' ? '' : d,
           h.notes || ''
-        ].map(csvCell).join(',');
+        ];
       });
-      const csv = '\uFEFF' + [headers.map(csvCell).join(','), ...rows].join('\r\n');
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `headset-inventory-${localDateValue()}.csv`;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    function getExportDefinitions() {
+      const dateSuffix = localDateValue();
+      const invHeaders = ['Brand', 'Model', 'Asset Tag', 'Serial', 'Agent Name', 'Campaign', 'Status', 'Date', 'Remarks'];
+      const byStatus = status => items.filter(h => h.status === status);
+
+      const campaignGroups = new Map();
+      items.forEach(h => {
+        const label = String(h.department || '').trim() || 'Unassigned';
+        const key = label.toLowerCase();
+        const cur = campaignGroups.get(key) || { campaign: label, Issued: 0, Available: 0, Defective: 0, Surrender: 0, total: 0, rows: [] };
+        if (cur[h.status] !== undefined) cur[h.status]++;
+        cur.total++;
+        cur.rows.push(h);
+        campaignGroups.set(key, cur);
+      });
+      const campaignList = Array.from(campaignGroups.values()).sort((a, b) => b.Issued - a.Issued || a.campaign.localeCompare(b.campaign));
+
+      const defs = [
+        {
+          id: 'all',
+          label: 'All Headset Inventory',
+          desc: 'All headset records from Inventory',
+          filename: `headset-inventory-all-${dateSuffix}.csv`,
+          headers: invHeaders,
+          rows: () => inventoryCsvRows(items),
+          count: items.length,
+        },
+        {
+          id: 'issued',
+          label: 'Issued / Deployed Headsets',
+          desc: 'Headsets currently issued to agents',
+          filename: `headset-inventory-issued-${dateSuffix}.csv`,
+          headers: invHeaders,
+          rows: () => inventoryCsvRows(byStatus('Issued')),
+          count: byStatus('Issued').length,
+        },
+        {
+          id: 'available',
+          label: 'Available Headsets',
+          desc: 'In-stock available headsets',
+          filename: `headset-inventory-available-${dateSuffix}.csv`,
+          headers: invHeaders,
+          rows: () => inventoryCsvRows(byStatus('Available')),
+          count: byStatus('Available').length,
+        },
+        {
+          id: 'surrender',
+          label: 'Surrendered Headsets',
+          desc: 'Headsets marked Surrender',
+          filename: `headset-inventory-surrender-${dateSuffix}.csv`,
+          headers: invHeaders,
+          rows: () => inventoryCsvRows(byStatus('Surrender')),
+          count: byStatus('Surrender').length,
+        },
+        {
+          id: 'defective_tab',
+          label: 'Defective Headsets List (Defective Tab)',
+          desc: 'Brand/Model, Deffective Asset ID, Condition, Last Known User, Issue/damage, Status',
+          filename: `defective-headsets-${dateSuffix}.csv`,
+          headers: ['Brand/Model', 'Deffective Asset ID', 'Condition', 'Last Known User', 'Issue/damage', 'Status'],
+          rows: () => defectiveItems.map(d => [d.brandModel || '', d.defectiveAssetId || '', d.condition || '', d.lastKnownUser || '', d.issueDamage || '', d.status || '']),
+          count: defectiveItems.length,
+        },
+        {
+          id: 'defective_inv',
+          label: 'Defective Status (Inventory)',
+          desc: 'Inventory rows with status Defective',
+          filename: `headset-inventory-defective-${dateSuffix}.csv`,
+          headers: invHeaders,
+          rows: () => inventoryCsvRows(byStatus('Defective')),
+          count: byStatus('Defective').length,
+        },
+        {
+          id: 'campaign_summary',
+          label: 'Campaign Deployment Summary',
+          desc: 'Issued, Available, Defective, Surrender & Total per Campaign',
+          filename: `campaign-summary-${dateSuffix}.csv`,
+          headers: ['Campaign', 'Issued / Deployed', 'Available', 'Defective', 'Surrender', 'Total'],
+          rows: () => campaignList.map(c => [c.campaign, c.Issued, c.Available, c.Defective, c.Surrender, c.total]),
+          count: campaignList.length,
+        },
+        {
+          id: 'assignments',
+          label: 'Assignments List',
+          desc: 'Currently assigned employees and headset details',
+          filename: `headset-assignments-${dateSuffix}.csv`,
+          headers: ['Employee', 'Asset Tag', 'Brand', 'Model', 'Serial', 'Campaign', 'Status', 'Date'],
+          rows: () => byStatus('Issued').map(h => {
+            const d = formatDateOnly(h.createdAt);
+            return [h.assignedTo || '', h.tag || '', h.brand || '', h.model || '', h.serial || '', h.department || '', h.status || '', d === '—' ? '' : d];
+          }),
+          count: byStatus('Issued').length,
+        },
+      ];
+
+      campaignList.forEach((c, idx) => {
+        const slug = c.campaign.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '') || `campaign-${idx + 1}`;
+        defs.push({
+          id: `campaign:${idx}`,
+          label: `Campaign: ${c.campaign}`,
+          desc: `Only records under ${c.campaign}`,
+          filename: `headset-campaign-${slug}-${dateSuffix}.csv`,
+          headers: invHeaders,
+          rows: () => inventoryCsvRows(c.rows),
+          count: c.rows.length,
+        });
+      });
+
+      return defs;
+    }
+
+    function exportCsvById(id) {
+      const def = getExportDefinitions().find(d => d.id === id);
+      if (!def) return;
+      downloadCsvFile(def.filename, def.headers, def.rows());
+    }
+
+    function exportSelectedCsv() {
+      const sel = document.getElementById('report-export-select');
+      exportCsvById((sel && sel.value) || 'all');
     }
 
     // Render Reports
@@ -1894,6 +2219,34 @@
         document.getElementById('reports-campaign-list'),
         document.getElementById('reports-campaign-total')
       );
+
+      const defs = getExportDefinitions();
+      const selectEl = document.getElementById('report-export-select');
+      if (selectEl) {
+        const prev = selectEl.value;
+        selectEl.innerHTML = defs.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.label)} (${d.count})</option>`).join('');
+        if (defs.some(d => d.id === prev)) selectEl.value = prev;
+      }
+
+      const exportListEl = document.getElementById('reports-export-list');
+      if (exportListEl) {
+        exportListEl.innerHTML = defs.map(d => `
+          <tr>
+            <td>
+              <div style="font-weight: 700; color: var(--navy);">${escapeHtml(d.label)}</div>
+              <div style="font-size: 11.5px; color: var(--text-muted);">${escapeHtml(d.filename)}</div>
+            </td>
+            <td style="color: var(--text-muted); font-size: 13px;">${escapeHtml(d.desc)}</td>
+            <td><strong>${d.count}</strong></td>
+            <td style="text-align: right;">
+              <button type="button" class="btn btn-secondary" onclick="exportCsvById('${escapeHtml(d.id)}')">
+                <span class="icon" style="font-size: 16px;">download</span>
+                <span>CSV</span>
+              </button>
+            </td>
+          </tr>
+        `).join('');
+      }
     }
 
     // Render Users
@@ -1937,6 +2290,7 @@
     function renderAll() {
       renderDashboard();
       renderInventoryTable();
+      renderDefectiveTable();
       renderAssignments();
       renderReports();
       if (isAdmin) renderUsers();
@@ -2080,14 +2434,36 @@
     const FIELD_LABELS = { brand: 'Brand', model: 'Model', tag: 'Asset Tag', serial: 'Serial', assignedTo: 'Agent Name', department: 'Campaign', status: 'Status', createdAt: 'Date', notes: 'Remarks' };
     const FUZZY_WORDS = [['serial', 'serial'], ['assignedTo', 'agent'], ['department', 'campaign'], ['notes', 'remark'], ['status', 'status'], ['createdAt', 'date'], ['brand', 'brand'], ['model', 'model'], ['tag', 'asset tag']];
 
+    const DEFECTIVE_COLUMN_ALIASES = {
+      brandModel: ['brand/model', 'brand / model', 'brand model', 'brand', 'model', 'device', 'headset'],
+      defectiveAssetId: ['deffective asset id', 'defective asset id', 'asset id', 'asset tag', 'serial', 'serial number', 'serial no', 'id'],
+      condition: ['condition', 'state'],
+      lastKnownUser: ['last known user', 'last user', 'agent name', 'agent', 'employee', 'assigned to', 'user', 'name'],
+      issueDamage: ['issue/damage', 'issue / damage', 'issue', 'damage', 'remarks', 'notes', 'problem'],
+      status: ['status']
+    };
+    const DEFECTIVE_FIELD_LABELS = {
+      brandModel: 'Brand/Model',
+      defectiveAssetId: 'Deffective Asset ID',
+      condition: 'Condition',
+      lastKnownUser: 'Last Known User',
+      issueDamage: 'Issue/damage',
+      status: 'Status'
+    };
+    const DEFECTIVE_FUZZY_WORDS = [
+      ['defectiveAssetId', 'asset'], ['defectiveAssetId', 'serial'], ['brandModel', 'brand'], ['brandModel', 'model'],
+      ['condition', 'condition'], ['lastKnownUser', 'user'], ['lastKnownUser', 'agent'],
+      ['issueDamage', 'issue'], ['issueDamage', 'damage'], ['status', 'status']
+    ];
+
     function normHeader(s) {
       return String(s ?? '').toLowerCase().replace(/[._]/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
-    function matchField(h) {
+    function matchField(h, aliases = COLUMN_ALIASES, fuzzy = FUZZY_WORDS) {
       if (!h) return null;
-      for (const [field, names] of Object.entries(COLUMN_ALIASES)) if (names.includes(h)) return field;
-      for (const [field, word] of FUZZY_WORDS) if (h.includes(word)) return field;
+      for (const [field, names] of Object.entries(aliases)) if (names.includes(h)) return field;
+      for (const [field, word] of fuzzy) if (h.includes(word)) return field;
       return null;
     }
 
@@ -2132,7 +2508,11 @@
       return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).toISOString() : null;
     }
 
-    function parseWorkbook(buf) {
+    function parseWorkbook(buf, target = 'inventory') {
+      const isDefective = target === 'defective';
+      const aliases = isDefective ? DEFECTIVE_COLUMN_ALIASES : COLUMN_ALIASES;
+      const fuzzy = isDefective ? DEFECTIVE_FUZZY_WORDS : FUZZY_WORDS;
+      const labels = isDefective ? DEFECTIVE_FIELD_LABELS : FIELD_LABELS;
       const wb = XLSX.read(buf, { type: 'array' });
       for (const name of wb.SheetNames) {
         const rows = sheetToGrid(wb.Sheets[name]);
@@ -2140,7 +2520,7 @@
         for (let r = 0; r < Math.min(rows.length, 15); r++) {
           const m = {};
           rows[r].forEach((cell, c) => {
-            const f = matchField(normHeader(cell instanceof Date ? '' : cell));
+            const f = matchField(normHeader(cell instanceof Date ? '' : cell), aliases, fuzzy);
             if (f && m[f] === undefined) m[f] = c;
           });
           if (Object.keys(m).length >= 2) { headerIdx = r; map = m; break; }
@@ -2153,78 +2533,111 @@
         };
         const recs = [];
         rows.slice(headerIdx + 1).forEach(row => {
-          const rec = { brand: text(row, 'brand'), model: text(row, 'model'), tag: text(row, 'tag'), serial: text(row, 'serial'), assignedTo: text(row, 'assignedTo'), department: text(row, 'department'), notes: text(row, 'notes') };
+          const rec = isDefective
+            ? {
+                brandModel: text(row, 'brandModel'),
+                defectiveAssetId: text(row, 'defectiveAssetId'),
+                condition: text(row, 'condition'),
+                lastKnownUser: text(row, 'lastKnownUser'),
+                issueDamage: text(row, 'issueDamage'),
+                status: text(row, 'status') || 'Pending',
+              }
+            : {
+                brand: text(row, 'brand'),
+                model: text(row, 'model'),
+                tag: text(row, 'tag'),
+                serial: text(row, 'serial'),
+                assignedTo: text(row, 'assignedTo'),
+                department: text(row, 'department'),
+                notes: text(row, 'notes'),
+              };
           if (!Object.values(rec).some(Boolean)) return;
           const repeatsHeader = Object.keys(map).filter(f => normHeader(rec[f] ?? text(row, f)) === normHeader(rows[headerIdx][map[f]])).length >= 2;
           if (repeatsHeader) return;
-          const st = text(row, 'status').toLowerCase();
-          rec.status = /^(issu|assign|in use|deploy)/.test(st) ? 'Issued' : /defect|broken|damag/.test(st) ? 'Defective' : /surrend|return/.test(st) ? 'Surrender' : st ? 'Available' : (rec.assignedTo ? 'Issued' : 'Available');
-          rec.createdAt = (map.createdAt !== undefined && toIsoDate(row[map.createdAt])) || new Date().toISOString();
+          if (!isDefective) {
+            const st = text(row, 'status').toLowerCase();
+            rec.status = /^(issu|assign|in use|deploy)/.test(st) ? 'Issued' : /defect|broken|damag/.test(st) ? 'Defective' : /surrend|return/.test(st) ? 'Surrender' : st ? 'Available' : (rec.assignedTo ? 'Issued' : 'Available');
+            rec.createdAt = (map.createdAt !== undefined && toIsoDate(row[map.createdAt])) || new Date().toISOString();
+          } else {
+            rec.createdAt = new Date().toISOString();
+          }
           recs.push(rec);
         });
-        const found = Object.keys(FIELD_LABELS).filter(f => map[f] !== undefined).map(f => FIELD_LABELS[f]);
-        const missing = Object.keys(FIELD_LABELS).filter(f => map[f] === undefined).map(f => FIELD_LABELS[f]);
+        const found = Object.keys(labels).filter(f => map[f] !== undefined).map(f => labels[f]);
+        const missing = Object.keys(labels).filter(f => map[f] === undefined).map(f => labels[f]);
         return { recs, found, missing, sheet: name };
       }
-      throw new Error('Could not find the header row. Use column names like Brand, Serial, Agent Name, Campaign, Status, Date, Remarks.');
+      throw new Error(isDefective
+        ? 'Could not find the header row. Use columns like Brand/Model, Deffective Asset ID, Condition, Last Known User, Issue/damage, Status.'
+        : 'Could not find the header row. Use column names like Brand, Serial, Agent Name, Campaign, Status, Date, Remarks.');
     }
 
     let pendingImport = null;
 
     async function finishImport(mode) {
       if (!pendingImport) return;
-      const { recs, file } = pendingImport;
+      const { recs, file, target } = pendingImport;
+      const isDefective = target === 'defective';
       pendingImport = null;
       document.getElementById('import-modal').style.display = 'none';
       let fresh = recs.map(r => ({ id: crypto.randomUUID(), ...r }));
       let dup = 0;
       if (mode === 'add') {
-        const known = new Set(items.map(x => String(x.serial || '').toLowerCase()).filter(Boolean));
+        const keyField = isDefective ? 'defectiveAssetId' : 'serial';
+        const existingList = isDefective ? defectiveItems : items;
+        const known = new Set(existingList.map(x => String(x[keyField] || '').toLowerCase()).filter(Boolean));
         fresh = fresh.filter(r => {
-          const s = r.serial.toLowerCase();
+          const s = String(r[keyField] || '').toLowerCase();
           if (s && known.has(s)) { dup++; return false; }
           if (s) known.add(s);
           return true;
         });
       }
-      const box = document.getElementById('import-status');
+      const box = document.getElementById(isDefective ? 'defective-import-status' : 'import-status');
       if (!fresh.length) {
         box.className = 'import-status';
-        box.textContent = 'Nothing new to add. All ' + dup + ' rows are already in the list (same serial).';
+        box.textContent = `Nothing new to add. All ${dup} rows are already in the list.`;
         box.hidden = false;
         return;
       }
-      setSync('saving');
+      setSync('saving', '', target);
       try {
-        await api('/api/headsets?bulk=1', { method: 'POST', body: JSON.stringify({ mode, items: fresh }) });
-        await loadItems();
-        document.getElementById('search-inventory').value = '';
-        document.getElementById('filter-inventory').value = 'All';
+        await api(isDefective ? '/api/defective?bulk=1' : '/api/headsets?bulk=1', { method: 'POST', body: JSON.stringify({ mode, items: fresh }) });
+        if (isDefective) {
+          await loadDefectiveItems();
+          document.getElementById('search-defective').value = '';
+          document.getElementById('filter-defective').value = 'All';
+        } else {
+          await loadItems();
+          document.getElementById('search-inventory').value = '';
+          document.getElementById('filter-inventory').value = 'All';
+        }
         renderAll();
-        setSync('saved');
+        setSync('saved', '', target);
         box.className = 'import-status';
-        box.textContent = (mode === 'add' ? 'Added ' : 'Replaced the list with ') + fresh.length + ' row' + (fresh.length === 1 ? '' : 's') + ' from ' + file + (dup ? '. Skipped ' + dup + ' already in the list (same serial).' : '.');
+        box.textContent = (mode === 'add' ? 'Added ' : 'Replaced the list with ') + fresh.length + ' row' + (fresh.length === 1 ? '' : 's') + ' from ' + file + (dup ? '. Skipped ' + dup + ' duplicate rows.' : '.');
       } catch (err) {
-        setSync('error', err.message);
+        setSync('error', err.message, target);
         box.className = 'import-status error';
         box.textContent = 'Import failed: ' + err.message;
       }
       box.hidden = false;
     }
 
-    async function importExcelFile(file) {
+    async function importExcelFile(file, target = 'inventory') {
       if (!isAdmin || !file) return;
-      const box = document.getElementById('import-status');
+      const isDefective = target === 'defective';
+      const box = document.getElementById(isDefective ? 'defective-import-status' : 'import-status');
       try {
         if (typeof XLSX === 'undefined') throw new Error('The Excel reader did not load. Check your connection and reload the page.');
-        const res = parseWorkbook(await file.arrayBuffer());
+        const res = parseWorkbook(await file.arrayBuffer(), target);
         if (!res.recs.length) throw new Error('No rows found under the header in ' + file.name + '.');
-        pendingImport = { recs: res.recs, file: file.name };
-        const withSerial = res.recs.filter(r => r.serial).length;
+        pendingImport = { recs: res.recs, file: file.name, target };
+        const existingCount = isDefective ? defectiveItems.length : items.length;
         document.getElementById('import-summary').textContent =
-          file.name + ' (' + res.sheet + '): ' + res.recs.length + ' rows, ' + withSerial + ' with a serial number. ' +
+          file.name + ' (' + res.sheet + '): ' + res.recs.length + ' rows. ' +
           'Columns found: ' + res.found.join(', ') + '.' + (res.missing.length ? ' Not in file: ' + res.missing.join(', ') + '.' : '') +
-          ' The list now has ' + items.length + ' rows. Replace list makes this page match the Excel file, in the same order.';
+          ' The list now has ' + existingCount + ' rows. Replace list makes this page match the Excel file, in the same order.';
         document.getElementById('import-modal').style.display = 'flex';
       } catch (e) {
         box.textContent = e.message || 'Could not read that file.';
@@ -2239,20 +2652,30 @@
 
     (function setupExcelImport() {
       const drop = document.getElementById('excel-drop');
+      const defDrop = document.getElementById('defective-excel-drop');
       const input = document.getElementById('excel-file');
-      input.addEventListener('change', () => { importExcelFile(input.files[0]); input.value = ''; });
+      const defInput = document.getElementById('defective-excel-file');
+      input.addEventListener('change', () => { importExcelFile(input.files[0], 'inventory'); input.value = ''; });
+      defInput.addEventListener('change', () => { importExcelFile(defInput.files[0], 'defective'); defInput.value = ''; });
       let depth = 0;
       const hasFiles = e => e.dataTransfer && Array.from(e.dataTransfer.types || []).includes('Files');
-      window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; drop.classList.add('over'); });
+      const setOver = on => {
+        drop.classList.toggle('over', on);
+        if (defDrop) defDrop.classList.toggle('over', on);
+      };
+      window.addEventListener('dragenter', e => { if (!hasFiles(e)) return; e.preventDefault(); depth++; setOver(true); });
       window.addEventListener('dragover', e => { if (hasFiles(e)) e.preventDefault(); });
-      window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) drop.classList.remove('over'); });
+      window.addEventListener('dragleave', e => { if (!hasFiles(e)) return; depth = Math.max(0, depth - 1); if (!depth) setOver(false); });
       window.addEventListener('drop', e => {
         if (!hasFiles(e)) return;
         e.preventDefault();
         depth = 0;
-        drop.classList.remove('over');
+        setOver(false);
         const f = e.dataTransfer.files[0];
-        if (f && isAdmin) { switchPage('inventory'); importExcelFile(f); }
+        if (!f || !isAdmin) return;
+        const onDefective = document.getElementById('page-defective').classList.contains('active');
+        if (onDefective) { switchPage('defective'); importExcelFile(f, 'defective'); }
+        else { switchPage('inventory'); importExcelFile(f, 'inventory'); }
       });
     })();
 
