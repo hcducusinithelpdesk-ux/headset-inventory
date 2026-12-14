@@ -1129,7 +1129,7 @@
             </select>
             <button class="btn btn-primary" id="btn-add-inventory-row" type="button" onclick="addInventoryRow()">Add Row</button>
             <button class="btn btn-secondary" id="btn-import-excel" type="button" onclick="document.getElementById('excel-file').click()">Import Excel</button>
-            <input type="file" id="excel-file" accept=".xlsx,.xls,.csv" hidden>
+            <input type="file" id="excel-file" accept=".xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.txt" hidden>
           </div>
 
           <div class="excel-drop" id="excel-drop">
@@ -1178,7 +1178,7 @@
             </select>
             <button class="btn btn-primary" id="btn-add-defective-row" type="button" onclick="addDefectiveRow()">Add Row</button>
             <button class="btn btn-secondary" id="btn-import-defective-excel" type="button" onclick="document.getElementById('defective-excel-file').click()">Import Excel</button>
-            <input type="file" id="defective-excel-file" accept=".xlsx,.xls,.csv" hidden>
+            <input type="file" id="defective-excel-file" accept=".xlsx,.xls,.xlsm,.xlsb,.ods,.csv,.txt" hidden>
           </div>
 
           <div class="excel-drop" id="defective-excel-drop">
@@ -2435,12 +2435,12 @@
     const FUZZY_WORDS = [['serial', 'serial'], ['assignedTo', 'agent'], ['department', 'campaign'], ['notes', 'remark'], ['status', 'status'], ['createdAt', 'date'], ['brand', 'brand'], ['model', 'model'], ['tag', 'asset tag']];
 
     const DEFECTIVE_COLUMN_ALIASES = {
-      brandModel: ['brand/model', 'brand / model', 'brand model', 'brand', 'model', 'device', 'headset'],
-      defectiveAssetId: ['deffective asset id', 'defective asset id', 'asset id', 'asset tag', 'serial', 'serial number', 'serial no', 'id'],
-      condition: ['condition', 'state'],
-      lastKnownUser: ['last known user', 'last user', 'agent name', 'agent', 'employee', 'assigned to', 'user', 'name'],
-      issueDamage: ['issue/damage', 'issue / damage', 'issue', 'damage', 'remarks', 'notes', 'problem'],
-      status: ['status']
+      brandModel: ['brand model', 'brand', 'model', 'device', 'headset', 'unit', 'item'],
+      defectiveAssetId: ['deffective asset id', 'defective asset id', 'deffective id', 'defective id', 'asset id', 'asset tag', 'asset no', 'asset number', 'serial', 'serial number', 'serial no', 's n', 'sn', 'id'],
+      condition: ['condition', 'state', 'unit condition'],
+      lastKnownUser: ['last known user', 'last user', 'known user', 'agent name', 'agent', 'employee', 'employee name', 'assigned to', 'user', 'name', 'owner'],
+      issueDamage: ['issue damage', 'issue', 'damage', 'defect', 'problem', 'fault', 'remarks', 'remark', 'notes', 'note', 'reason'],
+      status: ['status', 'disposition']
     };
     const DEFECTIVE_FIELD_LABELS = {
       brandModel: 'Brand/Model',
@@ -2451,13 +2451,16 @@
       status: 'Status'
     };
     const DEFECTIVE_FUZZY_WORDS = [
-      ['defectiveAssetId', 'asset'], ['defectiveAssetId', 'serial'], ['brandModel', 'brand'], ['brandModel', 'model'],
-      ['condition', 'condition'], ['lastKnownUser', 'user'], ['lastKnownUser', 'agent'],
-      ['issueDamage', 'issue'], ['issueDamage', 'damage'], ['status', 'status']
+      ['defectiveAssetId', 'deffective'], ['defectiveAssetId', 'defective'], ['defectiveAssetId', 'asset'], ['defectiveAssetId', 'serial'], ['defectiveAssetId', 'tag'],
+      ['brandModel', 'brand'], ['brandModel', 'model'], ['brandModel', 'device'], ['brandModel', 'headset'],
+      ['condition', 'condition'],
+      ['lastKnownUser', 'last known'], ['lastKnownUser', 'user'], ['lastKnownUser', 'agent'], ['lastKnownUser', 'employee'], ['lastKnownUser', 'assigned'],
+      ['issueDamage', 'issue'], ['issueDamage', 'damage'], ['issueDamage', 'defect'], ['issueDamage', 'problem'], ['issueDamage', 'fault'], ['issueDamage', 'remark'], ['issueDamage', 'note'],
+      ['status', 'status']
     ];
 
     function normHeader(s) {
-      return String(s ?? '').toLowerCase().replace(/[._]/g, ' ').replace(/\s+/g, ' ').trim();
+      return String(s ?? '').toLowerCase().replace(/[._/\\\-:()\[\]\u00a0]+/g, ' ').replace(/\s+/g, ' ').trim();
     }
 
     function matchField(h, aliases = COLUMN_ALIASES, fuzzy = FUZZY_WORDS) {
@@ -2508,24 +2511,44 @@
       return d ? new Date(d.getFullYear(), d.getMonth(), d.getDate(), 12).toISOString() : null;
     }
 
+    function readWorkbook(buf) {
+      const bytes = new Uint8Array(buf);
+      if (bytes.length >= 2 && bytes[0] === 0xFF && bytes[1] === 0xFE) {
+        return XLSX.read(new TextDecoder('utf-16le').decode(bytes), { type: 'string' });
+      }
+      if (bytes.length >= 2 && bytes[0] === 0xFE && bytes[1] === 0xFF) {
+        return XLSX.read(new TextDecoder('utf-16be').decode(bytes), { type: 'string' });
+      }
+      return XLSX.read(buf, { type: 'array' });
+    }
+
     function parseWorkbook(buf, target = 'inventory') {
       const isDefective = target === 'defective';
       const aliases = isDefective ? DEFECTIVE_COLUMN_ALIASES : COLUMN_ALIASES;
       const fuzzy = isDefective ? DEFECTIVE_FUZZY_WORDS : FUZZY_WORDS;
       const labels = isDefective ? DEFECTIVE_FIELD_LABELS : FIELD_LABELS;
-      const wb = XLSX.read(buf, { type: 'array' });
+      const wb = readWorkbook(buf);
+      let sampleRow = [];
       for (const name of wb.SheetNames) {
         const rows = sheetToGrid(wb.Sheets[name]);
+        if (!sampleRow.length) {
+          const firstNonEmpty = rows.find(r => r.some(c => String(c ?? '').trim() !== ''));
+          if (firstNonEmpty) sampleRow = firstNonEmpty.map(c => String(c ?? '').trim()).filter(Boolean);
+        }
         let headerIdx = -1, map = {};
-        for (let r = 0; r < Math.min(rows.length, 15); r++) {
+        for (let r = 0; r < Math.min(rows.length, 60); r++) {
           const m = {};
           rows[r].forEach((cell, c) => {
             const f = matchField(normHeader(cell instanceof Date ? '' : cell), aliases, fuzzy);
             if (f && m[f] === undefined) m[f] = c;
           });
-          if (Object.keys(m).length >= 2) { headerIdx = r; map = m; break; }
+          if (Object.keys(m).length > Object.keys(map).length) {
+            map = m;
+            headerIdx = r;
+          }
+          if (Object.keys(map).length >= Object.keys(labels).length) break;
         }
-        if (headerIdx < 0) continue;
+        if (headerIdx < 0 || Object.keys(map).length < 2) continue;
         const text = (row, f) => {
           if (map[f] === undefined) return '';
           const v = row[map[f]];
@@ -2567,9 +2590,10 @@
         const missing = Object.keys(labels).filter(f => map[f] === undefined).map(f => labels[f]);
         return { recs, found, missing, sheet: name };
       }
-      throw new Error(isDefective
+      const seenHint = sampleRow.length ? ` Columns found in file: ${sampleRow.slice(0, 8).join(', ')}.` : '';
+      throw new Error((isDefective
         ? 'Could not find the header row. Use columns like Brand/Model, Deffective Asset ID, Condition, Last Known User, Issue/damage, Status.'
-        : 'Could not find the header row. Use column names like Brand, Serial, Agent Name, Campaign, Status, Date, Remarks.');
+        : 'Could not find the header row. Use column names like Brand, Serial, Agent Name, Campaign, Status, Date, Remarks.') + seenHint);
     }
 
     let pendingImport = null;
