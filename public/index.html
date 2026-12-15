@@ -1259,7 +1259,7 @@
               <h2 class="page-title">Reports</h2>
               <div class="page-subtitle">Inventory summary & status analysis</div>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center; flex-wrap: wrap;">
+            <div id="reports-export-controls" style="display: none; gap: 10px; align-items: center; flex-wrap: wrap;">
               <select class="filter-select" id="report-export-select" aria-label="Choose CSV file to export" style="min-width: 240px;"></select>
               <button type="button" class="btn btn-primary" onclick="exportSelectedCsv()">
                 <span class="icon">download</span>
@@ -1285,7 +1285,7 @@
             </div>
           </div>
 
-          <div class="panel">
+          <div class="panel" id="reports-export-panel" style="display: none;">
             <div class="panel-header">
               <div class="panel-title">Pull Out CSV Files</div>
               <span style="font-size: 12px; color: var(--text-muted); font-weight: 600;">Choose a report file to download</span>
@@ -2200,12 +2200,14 @@
     }
 
     function exportCsvById(id) {
+      if (!isAdmin) return;
       const def = getExportDefinitions().find(d => d.id === id);
       if (!def) return;
       downloadCsvFile(def.filename, def.headers, def.rows());
     }
 
     function exportSelectedCsv() {
+      if (!isAdmin) return;
       const sel = document.getElementById('report-export-select');
       exportCsvById((sel && sel.value) || 'all');
     }
@@ -2228,15 +2230,26 @@
         document.getElementById('reports-campaign-total')
       );
 
-      const defs = getExportDefinitions();
+      const exportControls = document.getElementById('reports-export-controls');
+      const exportPanel = document.getElementById('reports-export-panel');
+      if (exportControls) exportControls.style.display = isAdmin ? 'flex' : 'none';
+      if (exportPanel) exportPanel.style.display = isAdmin ? '' : 'none';
+
       const selectEl = document.getElementById('report-export-select');
+      const exportListEl = document.getElementById('reports-export-list');
+      if (!isAdmin) {
+        if (selectEl) selectEl.innerHTML = '';
+        if (exportListEl) exportListEl.innerHTML = '';
+        return;
+      }
+
+      const defs = getExportDefinitions();
       if (selectEl) {
         const prev = selectEl.value;
         selectEl.innerHTML = defs.map(d => `<option value="${escapeHtml(d.id)}">${escapeHtml(d.label)} (${d.count})</option>`).join('');
         if (defs.some(d => d.id === prev)) selectEl.value = prev;
       }
 
-      const exportListEl = document.getElementById('reports-export-list');
       if (exportListEl) {
         exportListEl.innerHTML = defs.map(d => `
           <tr>
