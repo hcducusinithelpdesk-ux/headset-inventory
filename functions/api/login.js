@@ -56,13 +56,13 @@ export async function onRequestPost({ request, env }) {
       name = "administrator";
     }
   } else {
-    const row = await env.DB.prepare("SELECT username, salt, password_hash FROM viewer_users WHERE username = ? COLLATE NOCASE").bind(username).first();
+    const row = await env.DB.prepare("SELECT username, salt, password_hash, role FROM viewer_users WHERE username = ? COLLATE NOCASE").bind(username).first();
     if (row) {
       const candidateHash = await passwordHash(password, fromBase64(row.salt));
       if (await safeEqual(candidateHash, row.password_hash)) {
-        role = "viewer";
+        role = row.role === "admin" ? "admin" : "viewer";
         name = row.username;
-        fp = (await sha256Hex(row.password_hash)).slice(0, 16);
+        fp = (await sha256Hex(`${row.password_hash}:${role}`)).slice(0, 16);
       }
     } else {
       // Constant-work dummy hash to prevent username enumeration via timing.

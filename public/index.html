@@ -1341,7 +1341,7 @@
           <div class="page-header">
             <div>
               <h2 class="page-title">User Management</h2>
-              <div class="page-subtitle">Create accounts with view-only permissions</div>
+              <div class="page-subtitle">Manage administrator and view-only user accounts</div>
             </div>
             <button class="btn btn-primary" onclick="openUserModal()">
               <span class="icon">person_add</span>
@@ -1456,11 +1456,11 @@
     </div>
   </div>
 
-  <!-- USER MODAL (ADD VIEWER) -->
+  <!-- USER MODAL (ADD USER) -->
   <div class="modal-backdrop" id="user-modal">
     <div class="modal-box">
       <div class="modal-header">
-        <h3>Add View-Only User</h3>
+        <h3>Add User</h3>
         <button class="btn-close" onclick="closeUserModal()">
           <span class="icon">close</span>
         </button>
@@ -1472,6 +1472,14 @@
           <div class="input-wrapper">
             <input type="text" id="new-user-name" required style="padding-left: 14px;">
           </div>
+        </div>
+
+        <div class="form-group">
+          <label>Role</label>
+          <select id="new-user-role" style="width: 100%; height: 46px; border-radius: 12px; border: 1px solid var(--border); padding: 0 14px; font-size: 14px; background: #fff;">
+            <option value="viewer">Viewer (Read-Only)</option>
+            <option value="admin">Administrator (Full Access)</option>
+          </select>
         </div>
 
         <div class="form-group">
@@ -2266,19 +2274,27 @@
       `;
 
       viewerAccounts.forEach((u, idx) => {
+        const isRoleAdmin = u.role === 'admin';
+        const isSelf = String(u.username || '').toLowerCase() === String(currentUser || '').toLowerCase();
+        const roleBadge = isRoleAdmin
+          ? '<span class="status-badge badge-issued">Administrator • Full Access</span>'
+          : '<span class="status-badge" style="background:#F1F5F9; color:var(--text-muted);">Viewer • Read-Only</span>';
+        const iconName = isRoleAdmin ? 'admin_panel_settings' : 'visibility';
+        const iconColor = isRoleAdmin ? 'var(--blue)' : 'var(--text-muted)';
         html += `
           <tr>
             <td>
               <div style="display:flex; align-items:center; gap:10px;">
-                <span class="icon" style="color:var(--text-muted);">visibility</span>
+                <span class="icon" style="color:${iconColor};">${iconName}</span>
                 <span>${escapeHtml(u.username)}</span>
               </div>
             </td>
-            <td><span class="status-badge" style="background:#F1F5F9; color:var(--text-muted);">Viewer • Read-Only</span></td>
+            <td>${roleBadge}</td>
             <td style="text-align:right;">
+              ${isSelf ? '<span style="color:var(--text-muted); font-size:12px;">Current User</span>' : `
               <button class="action-btn del" title="Delete User" onclick="deleteUser(${idx})">
                 <span class="icon">delete</span>
-              </button>
+              </button>`}
             </td>
           </tr>
         `;
@@ -2386,6 +2402,7 @@
       document.getElementById('user-modal').style.display = 'flex';
       document.getElementById('new-user-name').value = '';
       document.getElementById('new-user-pass').value = '';
+      document.getElementById('new-user-role').value = 'viewer';
     }
 
     function closeUserModal() {
@@ -2396,10 +2413,12 @@
       e.preventDefault();
       const nameEl = document.getElementById('new-user-name');
       const passEl = document.getElementById('new-user-pass');
+      const roleEl = document.getElementById('new-user-role');
       const u = nameEl.value.trim();
       const p = passEl.value;
+      const role = roleEl ? roleEl.value : 'viewer';
       try {
-        await api('/api/users', { method: 'POST', body: JSON.stringify({ username: u, password: p }) });
+        await api('/api/users', { method: 'POST', body: JSON.stringify({ username: u, password: p, role }) });
       } catch (err) {
         const target = /password/i.test(err.message) ? passEl : nameEl;
         target.setCustomValidity(err.message);
